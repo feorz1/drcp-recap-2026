@@ -3473,7 +3473,12 @@ ul.story-ranking li { position: relative }
   background: rgba(18, 46, 132, 0.88);
 }
 
-/* Rock-solid carousel lock: prevents vertical & horizontal jumping when clicking left/right paddles */
+/* Rock-solid top-anchored layout: prevents vertical & horizontal jumping on ALL switchers and carousels */
+:is(.story-formats, .story-rubrics, .story-rubric-top, .story-top-posts, .story-events, .story-production, .story-polls, .story-timeline) .story-inner {
+  align-self: start;
+  padding-top: clamp(18px, 4.4dvh, 46px);
+}
+
 .story-rubric-top .story-inner,
 .story-top-posts .story-inner,
 .story-events .story-inner,
@@ -3481,26 +3486,45 @@ ul.story-ranking li { position: relative }
   width: min(100%, 920px);
 }
 
-@media (min-width: 721px) {
+.story-carousel-body {
+  width: 100%;
+  align-content: start;
+}
+
+.ed-feature-card {
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.ed-feature-foot {
+  margin-top: auto;
+}
+
+@media (min-width: 760px) {
   .story-carousel {
     width: min(100%, 900px);
-    align-items: center;
+    align-items: start;
   }
   .story-paddle {
-    margin-top: 0;
-    align-self: center;
+    margin-top: 148px;
+    align-self: start;
   }
-  .story-carousel-body {
-    width: 100%;
-    align-content: center;
+  .story-rubric-top .story-paddle {
+    margin-top: 168px;
+  }
+  .story-production .story-paddle {
+    margin-top: 182px;
   }
   .story-rubric-top .story-carousel-body {
-    min-height: 416px;
+    min-height: 432px;
   }
-  .story-top-posts .story-carousel-body,
-  .story-events .story-carousel-body,
+  .story-top-posts .story-carousel-body {
+    min-height: 404px;
+  }
+  .story-events .story-carousel-body {
+    min-height: 438px;
+  }
   .story-production .story-carousel-body {
-    min-height: 392px;
+    min-height: 446px;
   }
   .ed-rubric-slide,
   .ed-feature-slide {
@@ -3508,40 +3532,118 @@ ul.story-ranking li { position: relative }
     max-width: 660px;
   }
   .ed-feature-card {
-    min-height: 244px;
-    justify-content: space-between;
+    height: 312px;
+  }
+  .story-production .ed-feature-card {
+    height: 328px;
   }
   .ed-article-list {
-    min-height: 274px;
+    min-height: 282px;
     justify-content: flex-start;
   }
   .ed-article-row {
-    min-height: 82px;
+    height: 86px;
   }
 }
 
-@media (max-width: 720px) {
-  .story-carousel-body {
-    width: 100%;
+@media (max-width: 759px) {
+  :is(.story-formats, .story-rubrics, .story-rubric-top, .story-top-posts, .story-events, .story-production, .story-polls, .story-timeline) .story-inner {
+    padding-top: clamp(6px, 1.8dvh, 18px);
+  }
+  .story-carousel {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas:
+      "body body body"
+      "prev count next";
+    column-gap: 14px;
+    row-gap: 14px;
+    align-items: center;
+  }
+  .story-rubric-top .story-carousel-body {
+    min-height: 376px;
+  }
+  .story-top-posts .story-carousel-body {
+    min-height: 356px;
+  }
+  .story-events .story-carousel-body {
+    min-height: 392px;
+  }
+  .story-production .story-carousel-body {
+    min-height: 410px;
   }
   .ed-feature-card {
-    min-height: 224px;
-    justify-content: space-between;
+    height: 288px;
+    gap: 10px;
+  }
+  .story-production .ed-feature-card {
+    height: 312px;
+  }
+  .ed-feature-excerpt {
+    -webkit-line-clamp: 3;
   }
   .ed-article-list {
-    min-height: 248px;
+    min-height: 266px;
+  }
+  .ed-article-row {
+    height: 82px;
+  }
+  .story-paddle {
+    width: 56px;
+    height: 56px;
+    margin-top: 0;
+    padding: 4px;
+    border-radius: 50%;
+  }
+  .story-paddle-prev { justify-self: start; }
+  .story-paddle-next { justify-self: end; }
+  .story-paddle svg { width: 22px; height: 22px; }
+  .story-carousel-count {
+    font-size: 13px;
+    font-weight: 760;
+    color: #ffffff;
+    white-space: nowrap;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(8, 19, 64, 0.72);
+    border: 1px solid rgba(136, 196, 255, 0.22);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 }
 
-/* === Crisp white numerals & frosted glass blur on cards === */
+/* === Crisp pure white big headlines & numerals everywhere === */
+.story h1,
+.story h1.story-number,
+.story h1.story-name,
+.story h1.story-quote,
+.story h1.story-event-title,
+.story h1.story-figure,
+.story h1.story-words-title,
+.story h1.story-tl-title,
+.story h1.story-award-title,
+.story-cover h1,
+.story-cover h1 span,
+.story-summary .story-summary-title,
+.story-quiz .quiz-panel h2,
+#chapter-title {
+  color: #ffffff;
+}
+
+.story-quiz .answer-key,
+.story .answer-key,
 .answer-key,
 .story-number,
 .story-figure,
 .story-fact strong,
+.story-summary .story-fact strong,
+.story-word-rank .story-word-idx,
+.story-word-rank .story-word-count,
 .story-word-idx,
 .story-word-count,
 .story-emoji-tile strong,
 .ed-bar-val,
+.ed-bar-col.is-zero .ed-bar-val,
+.ed-bar-col.is-peak .ed-bar-val,
 .ed-article-rank,
 .ed-article-score,
 .ed-article-score strong,
@@ -3675,15 +3777,18 @@ ul.story-ranking li { position: relative }
   box-shadow: none;
 }
 
-/* 2. Fit all 8 rubrics cleanly inside 1440x900 without vertical scroll */
+/* 2. Fit all 8 rubrics cleanly inside 1440x900 without vertical scroll or toggle jump */
 .story-rubrics .story-inner {
-  gap: 10px;
+  gap: 8px;
+  padding-top: clamp(10px, 2.2dvh, 22px);
 }
 .story-rubrics .story-head {
   gap: 6px;
 }
 .story-rubrics .story-words-title {
-  font-size: clamp(26px, 4.4vmin, 44px);
+  font-size: clamp(24px, 3.8vmin, 38px);
+  max-width: none;
+  line-height: 1.08;
 }
 .ed-rubric-rank {
   gap: 6px;
