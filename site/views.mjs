@@ -96,7 +96,7 @@ export function numbers(r, s) {
   const activeIdx = Math.max(0, Math.min(r.month.length - 1, s.month || 0));
   const selected = r.month[activeIdx];
   const longest = r.longestPost;
-  return section('numbers', `${postsWord(r.total)} (${n(r.rawMessages)} сырых записей) · ${periodLabel(r)}.`, `
+  return section('numbers', `${postsWord(r.total)} (${n(r.rawMessages)} сырых записей) за ${e(r.year)} год.`, `
     <div class="headline-stats">${cards([
       [n(r.total), 'публикаций', 'layers'],
       [n(r.albums), `альбомов (до ${n(r.maxAlbum)} кадров)`, 'camera'],
@@ -166,8 +166,8 @@ export function reactions(r) {
   return section('reactions', `${reactionsWord(r.reactions?.total || 0)} на ${n(r.reactions?.postsWithReactions || 0)} публикациях.`, `
     <div class="headline-stats">${cards([
       [n(r.reactions?.total || 0), 'реакций всего', 'heart'],
-      [n(r.reactions?.avgPerPost || 0), 'в среднем на пост', 'spark'],
-      [pct(r.total ? (r.reactions?.postsWithReactions || 0) / r.total : 0), 'постов с реакциями', 'target'],
+      [n(r.reactions?.postsWithReactions || 0), 'постов с реакциями', 'spark'],
+      [pct(r.total ? (r.reactions?.postsWithReactions || 0) / r.total : 0), 'доля с реакциями', 'target'],
       [top[0]?.[0] || '❤️', 'главная реакция года', 'star'],
     ])}</div>
     <section class="panel">
@@ -209,26 +209,26 @@ export function mediaFormats(r, s) {
 
 // 06. Топ по рубрикам — Подробнее
 export function rubrics(r, s) {
-  const byEng = s.rubricMode === 'engagement';
-  const sorted = [...(r.rubrics || [])].sort((a, b) => (byEng ? b.avgReactions - a.avgReactions : b.posts - a.posts));
-  return section('rubrics', 'Сравнение всех рубрик канала по объёму, вовлечённости и медиаформатам.', `
+  const byReact = s.rubricMode === 'reactions';
+  const sorted = [...(r.rubrics || [])].sort((a, b) => (byReact ? b.reactions - a.reactions : b.posts - a.posts));
+  return section('rubrics', 'Сравнение всех рубрик канала по объёму публикаций, реакциям и медиаформатам.', `
     <div class="toolbar">
       <span>Сортировка рубрик</span>
       <div class="chips">
-        ${chip('rubric-mode', 'posts', 'По числу публикаций', !byEng)}
-        ${chip('rubric-mode', 'engagement', 'По реакциям на 1 пост', byEng)}
+        ${chip('rubric-mode', 'posts', 'По числу публикаций', !byReact)}
+        ${chip('rubric-mode', 'reactions', 'По числу реакций', byReact)}
       </div>
     </div>
     <section class="panel">
       <h2>Рейтинг рубрик</h2>
       ${table(
-        ['Рубрика', 'Публикаций', 'Доля', 'Реакций', 'Реакций / пост', 'Фото', 'Видео'],
-        sorted.map((rub) => [rub.name, n(rub.posts), pct(rub.share), n(rub.reactions), n(rub.avgReactions), n(rub.photos), n(rub.videos)])
+        ['Рубрика', 'Публикаций', 'Доля', 'Реакций', 'Фото', 'Видео'],
+        sorted.map((rub) => [rub.name, n(rub.posts), pct(rub.share), n(rub.reactions), n(rub.photos), n(rub.videos)])
       )}
     </section>
     ${r.marketThemes?.length ? `<section class="panel">
       <h2>Подтемы рубрики «Продуктовые и рыночные новости»</h2>
-      ${table(['Тема', 'Публикаций', 'Реакций', 'В среднем / пост'], r.marketThemes.map((t) => [t.name, n(t.posts), n(t.reactions), n(t.avgReactions)]))}
+      ${table(['Тема', 'Публикаций', 'Реакций'], r.marketThemes.map((t) => [t.name, n(t.posts), n(t.reactions)]))}
     </section>` : ''}
   `);
 }
@@ -248,7 +248,7 @@ export function rubricTop(r, s) {
             <span class="tl-detail-pill is-reaction">#${i + 1} · ${icon('heart', 13)} ${n(post.reactions)}</span>
             ${post.mediaLabel ? `<span class="tl-detail-pill">${e(post.mediaLabel)}</span>` : ''}
           </div>
-          <span class="muted">${e(dateLabel(post.date, true))}</span>
+          <span class="muted">${e(post.dateText || dateLabel(post.date, true))}</span>
         </div>
         <h3 class="ed-detail-post-title">${e(post.title)}</h3>
         ${post.excerpt ? `<p class="muted">${e(post.excerpt)}</p>` : ''}
@@ -268,7 +268,7 @@ export function topPosts(r) {
             <span class="tl-detail-pill is-reaction">#${i + 1} · ${icon('heart', 13)} ${n(post.reactions)}</span>
             <span class="tl-detail-pill">${e(post.topic)}</span>
           </div>
-          <span class="muted">${e(dateLabel(post.date, true))}</span>
+          <span class="muted">${e(post.dateText || dateLabel(post.date, true))}</span>
         </div>
         <h3 class="ed-detail-post-title">${e(post.title)}</h3>
         ${post.excerpt ? `<p class="muted">${e(post.excerpt)}</p>` : ''}
@@ -329,25 +329,14 @@ export function production(r, s) {
   `);
 }
 
-// 11. Опросы и главные темы рынка — Подробнее
-export function polls(r) {
-  const fav = r.polls?.readerFavorites;
-  return section('polls', `${n(r.polls?.total || 0)} опросов (${n(r.polls?.totalVotes || 0)} голосов) и главные рыночные темы года.`, `
-    ${fav ? `<section class="panel">
-      <h2>Любимые рубрики читателей (${e(dateLabel(fav.date, true))})</h2>
-      <p class="muted">${e(fav.question)} · ${n(fav.totalVoters)} участников</p>
-      ${table(['Рубрика', 'Голосов', 'Доля участников'], fav.answers.map((a) => [a.text, n(a.voters), pct(a.share)]))}
-    </section>` : ''}
-    <div class="panel-grid">
-      <section class="panel">
-        <h2>Топ опросов года по числу участников</h2>
-        ${table(['Опрос', 'Участников', 'Дата'], (r.polls?.top || []).map((p) => [p.question, n(p.totalVoters), dateLabel(p.date)]))}
-      </section>
-      <section class="panel">
-        <h2>Главные темы рыночных новостей</h2>
-        ${table(['Тема', 'Публикаций', 'Реакций / пост'], (r.marketThemes || []).map((t) => [t.name, n(t.posts), n(t.avgReactions)]))}
-      </section>
-    </div>
+// 11. Главные темы рынка — Подробнее
+export function themes(r) {
+  const list = r.marketThemes || [];
+  return section('themes', 'Рейтинг главных рыночных и продуктовых тем года по рубрике «Продуктовые и рыночные новости».', `
+    <section class="panel">
+      <h2>Все темы рыночных новостей</h2>
+      ${table(['Тема', 'Публикаций', 'Реакций'], list.map((t) => [t.name, n(t.posts), n(t.reactions)]))}
+    </section>
   `);
 }
 

@@ -3474,7 +3474,7 @@ ul.story-ranking li { position: relative }
 }
 
 /* Rock-solid top-anchored layout: prevents vertical & horizontal jumping on ALL switchers and carousels */
-:is(.story-formats, .story-rubrics, .story-rubric-top, .story-top-posts, .story-events, .story-production, .story-polls, .story-timeline) .story-inner {
+:is(.story-formats, .story-rubrics, .story-rubric-top, .story-top-posts, .story-events, .story-production, .story-themes, .story-timeline) .story-inner {
   align-self: start;
   padding-top: clamp(18px, 4.4dvh, 46px);
 }
@@ -3547,7 +3547,7 @@ ul.story-ranking li { position: relative }
 }
 
 @media (max-width: 759px) {
-  :is(.story-formats, .story-rubrics, .story-rubric-top, .story-top-posts, .story-events, .story-production, .story-polls, .story-timeline) .story-inner {
+  :is(.story-formats, .story-rubrics, .story-rubric-top, .story-top-posts, .story-events, .story-production, .story-themes, .story-timeline) .story-inner {
     padding-top: clamp(6px, 1.8dvh, 18px);
   }
   .story-carousel {

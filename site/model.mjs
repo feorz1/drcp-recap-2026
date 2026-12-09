@@ -1,5 +1,6 @@
 import {
   DEFAULT_TIMEZONE,
+  DEFAULT_TITLE_OVERRIDES,
   DEFAULT_TOPICS,
   GENERAL_TOPIC,
   MEDIA_FORMATS,
@@ -330,7 +331,20 @@ export function buildReport(input, settings = {}) {
     const special = isSpecialMessage(msg);
     const albumM = isAlbumMedia(msg);
     const prev = rawGroups.at(-1);
-    const sameTopicClose = prev && prev.topicId === topicId && (ts - prev.lastTs) <= 2 && !prev.special;
+    const sameTopic = prev && prev.topicId === topicId && !prev.special;
+    const sameTopicClose = sameTopic && (ts - prev.lastTs) <= 2;
+    // Also merge an uncaptioned standalone video with its immediate text caption about that video (e.g. #3598 + #3599)
+    const isDelayedVideoCaption = Boolean(
+      sameTopic
+      && !special
+      && hasText
+      && !albumM
+      && !prev.hasText
+      && prev.items.length === 1
+      && prev.items[0].msg.media_type === 'video_file'
+      && (ts - prev.lastTs) <= 200
+      && /ролик|видео/iu.test(text)
+    );
 
     if (special) {
       rawGroups.push({ topicId, firstTs: ts, lastTs: ts, special: true, items: [entry], hasText, hasMedia: albumM });
@@ -338,7 +352,7 @@ export function buildReport(input, settings = {}) {
       prev.items.push(entry);
       prev.lastTs = ts;
       prev.hasMedia = true;
-    } else if (hasText && sameTopicClose && !prev.hasText && prev.hasMedia && (ts - prev.firstTs) <= 2) {
+    } else if ((hasText && sameTopicClose && !prev.hasText && prev.hasMedia && (ts - prev.firstTs) <= 2) || isDelayedVideoCaption) {
       prev.items.push(entry);
       prev.lastTs = ts;
       prev.hasText = true;
@@ -350,7 +364,7 @@ export function buildReport(input, settings = {}) {
 
   const redact = settings.redactNames === true;
   const hideExcerpts = settings.hideExcerpts === true;
-  const titleOverrides = settings.titleOverrides || {};
+  const titleOverrides = { ...DEFAULT_TITLE_OVERRIDES, ...(settings.titleOverrides || {}) };
   const excludeEventIds = new Set(settings.excludeEventIds || []);
   const excludeProductionIds = new Set(settings.excludeProductionIds || []);
 
@@ -445,8 +459,6 @@ export function buildReport(input, settings = {}) {
       }
       if (msg.poll) {
         poll = msg.poll;
-        formatTotals.poll++;
-        formatMonthly.poll[mIdx]++;
       }
       const msgLinks = countMessageLinks(msg);
       if (msgLinks) {
@@ -500,7 +512,8 @@ export function buildReport(input, settings = {}) {
     hours[first.parts.hour]++;
     heat[first.parts.weekday * 24 + first.parts.hour]++;
 
-    const rawTitle = titleOverrides[String(first.msg.id)]
+    const overrideMatch = group.items.find(({ msg }) => titleOverrides[msg.id] || titleOverrides[String(msg.id)]);
+    const rawTitle = (overrideMatch ? (titleOverrides[overrideMatch.msg.id] || titleOverrides[String(overrideMatch.msg.id)]) : '')
       || (poll ? cleanHeadline(extractText(poll.question)) : cleanHeadline(fullText))
       || (rounds ? 'Видеокружок с места событий' : videos ? 'Видеопубликация' : photos ? 'Фотоподборка' : 'Публикация канала');
     const title = redact ? redactNamesText(rawTitle) : rawTitle;
@@ -678,6 +691,31 @@ export function buildReport(input, settings = {}) {
         .filter((p) => p.reactions > 0 && p.text.length > 12)
         .sort((a, b) => b.reactions - a.reactions || b.chars - a.chars);
       const fallback = ranked.length ? ranked : [...r.allPosts].sort((a, b) => b.reactions - a.reactions);
+      let topList = fallback.slice(0, 12).map(packPost);
+      // Merge #3283 and #4499 («Легенды ГПБ») into a single combined entry in Мероприятия (3235) top articles
+      if (r.id === '3235') {
+        const idxA = topList.findIndex((p) => p.id === 3283);
+        const idxB = topList.findIndex((p) => p.id === 4499);
+        if (idxA >= 0 && idxB >= 0) {
+          const pA = topList[idxA];
+          const pB = topList[idxB];
+          const mergedReactMap = new Map();
+          for (const [em, cnt] of [...(pA.topReactions || []), ...(pB.topReactions || [])]) {
+            mergedReactMap.set(em, (mergedReactMap.get(em) || 0) + cnt);
+          }
+          const merged = {
+            ...pB,
+            id: pA.id,
+            title: 'Легенды ГПБ: статьи на Сфере и поддержка коллег',
+            dateText: '23 января и 28 июля',
+            mediaLabel: '2 публикации',
+            reactions: pA.reactions + pB.reactions,
+            topReactions: [...mergedReactMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5),
+          };
+          topList = [merged, ...topList.filter((p) => p.id !== 3283 && p.id !== 4499)]
+            .sort((a, b) => b.reactions - a.reactions);
+        }
+      }
       return {
         id: r.id,
         rootId: r.rootId,
@@ -694,7 +732,7 @@ export function buildReport(input, settings = {}) {
         videos: r.videos,
         rounds: r.rounds,
         polls: r.polls,
-        topPosts: fallback.slice(0, 10).map(packPost),
+        topPosts: topList.slice(0, 10),
       };
     });
 
@@ -720,19 +758,17 @@ export function buildReport(input, settings = {}) {
   for (const ev of eventItems) {
     eventCatCounts.set(ev.category, (eventCatCounts.get(ev.category) || 0) + 1);
   }
+  // Rank featured events by reactions descending (not chronological)
   const featuredEvents = [...eventItems]
-    .sort((a, b) => b.reactions - a.reactions)
-    .slice(0, 10)
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort((a, b) => b.reactions - a.reactions || b.date.localeCompare(a.date))
+    .slice(0, 10);
 
-  // Media production (shoots, TV, podcasts, interviews)
+  // Media production (shoots, TV, podcasts, interviews), ranked by reactions descending
   const productionItems = [];
   for (const post of logicalPosts) {
     if (excludeProductionIds.has(post.id)) continue;
     const classified = classifyMediaProduction(post);
     if (!classified) continue;
-    // Deduplicate announcement of Техно.Логично if full release exists, or keep both tagged clearly?
-    // Keep real shoots & releases; skip pure early teaser of the same podcast if release exists
     productionItems.push({
       ...packPost(post),
       kind: classified.kind,
@@ -740,6 +776,7 @@ export function buildReport(input, settings = {}) {
       isAnnouncement: classified.isAnnouncement,
     });
   }
+  productionItems.sort((a, b) => b.reactions - a.reactions || b.date.localeCompare(a.date));
   const shootsCount = productionItems.filter((item) => item.kind === 'shoot').length;
   const podcastsCount = productionItems.filter((item) => item.kind === 'podcast').length;
 

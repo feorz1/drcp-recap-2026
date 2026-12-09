@@ -13,7 +13,7 @@ import {
   events as eventsDetail,
   mediaFormats,
   numbers as numbersDetail,
-  polls as pollsDetail,
+  themes as themesDetail,
   production as productionDetail,
   pulse as pulseDetail,
   reactions as reactionsDetail,
@@ -49,7 +49,7 @@ const detailViews = [
   topPostsDetail,
   eventsDetail,
   productionDetail,
-  pollsDetail,
+  themesDetail,
   timelineDetail,
   summaryDetail,
 ];
@@ -101,7 +101,7 @@ const STAR_CONSTELLATIONS = {
   'top-posts':  [[9, 17, 1.04, -8, 0.80], [14.5, 28, 0.54, 12, 0.66], [90, 68, 0.94, 10, 0.76], [84.5, 78, 0.48, -10, 0.60]],
   events:       [[89, 18, 1.04, 11, 0.80], [83, 11, 0.52, -10, 0.64], [9, 66, 0.86, -8, 0.72], [15, 76, 0.46, 14, 0.56]],
   production:   [[10, 20, 1.02, -11, 0.80], [16, 12, 0.52, 8, 0.64], [90, 28, 0.82, 12, 0.72], [85, 72, 0.56, -9, 0.60]],
-  polls:        [[86, 16, 0.98, 7, 0.76], [91, 28, 0.48, -13, 0.62], [10, 62, 0.82, -9, 0.70], [16, 73, 0.44, 15, 0.54]],
+  themes:       [[86, 16, 0.98, 7, 0.76], [91, 28, 0.48, -13, 0.62], [10, 62, 0.82, -9, 0.70], [16, 73, 0.44, 15, 0.54]],
   timeline:     [[11, 14, 0.88, -10, 0.76], [17, 22, 0.46, 12, 0.60], [87, 15, 0.96, 9, 0.78], [92, 25, 0.50, -11, 0.62]],
   summary:      [[10, 18, 1.08, -9, 0.84], [15.5, 29, 0.56, 12, 0.68], [89, 19, 0.98, 10, 0.80], [84, 74, 0.54, -12, 0.64]],
 };
@@ -166,7 +166,7 @@ function peakIndex(values) {
 
 function fresh(r) {
   const maxMonth = peakIndex((r.month || []).map((m) => m.count));
-  const defaultFmt = ['photo', 'video', 'round', 'album', 'poll'].find((k) => (r.formats?.[k]?.count || 0) > 0) || 'photo';
+  const defaultFmt = ['photo', 'video', 'round', 'album'].find((k) => (r.formats?.[k]?.count || 0) > 0) || 'photo';
   const formatMonth = peakIndex(r.formats?.[defaultFmt]?.monthly || []);
   return {
     month: maxMonth,
@@ -700,7 +700,7 @@ const actions = {
     }
   },
   'format-month': (value) => { state.formatMonth = Number(value); },
-  'rubric-mode': (value) => { state.rubricMode = value === 'engagement' ? 'engagement' : 'posts'; },
+  'rubric-mode': (value) => { state.rubricMode = value === 'reactions' ? 'reactions' : 'posts'; },
   'rubric-turn': (value) => {
     const total = report.rubrics?.length || 1;
     state.rubricIdx = (state.rubricIdx + Number(value) + total) % total;

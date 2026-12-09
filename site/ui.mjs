@@ -117,7 +117,7 @@ export const chapters = [
   ['top-posts', 'Абсолютный топ года', 'gold'],
   ['events', 'Мероприятия года', 'frost'],
   ['production', 'Съёмки, подкасты и эфиры', 'night'],
-  ['polls', 'Опросы и темы рынка', 'ice'],
+  ['themes', 'Главные темы рынка', 'ice'],
   ['timeline', 'Таймлайн года', 'night'],
   ['summary', 'Итоги редакции', 'gold'],
 ];
@@ -209,7 +209,7 @@ export function summaryStats(r) {
     [n(r.formats?.round?.count || 0), plural(r.formats?.round?.count || 0, 'кружок', 'кружка', 'кружков')],
     [n(r.events?.total || 0), plural(r.events?.total || 0, 'мероприятие', 'мероприятия', 'мероприятий')],
     [n(r.production?.total || 0), plural(r.production?.total || 0, 'съёмка и эфир', 'съёмки и эфира', 'съёмок и эфиров')],
-    [n(r.polls?.total || 0), plural(r.polls?.total || 0, 'опрос', 'опроса', 'опросов')],
+    [n(r.rubrics?.length || 0), plural(r.rubrics?.length || 0, 'рубрика', 'рубрики', 'рубрик')],
     [n(r.activeDays || 0), plural(r.activeDays || 0, 'активный день', 'активных дня', 'активных дней')],
     ...(peakMonth ? [[monthLabel(peakMonth.key, r.year), 'пиковый месяц']] : []),
     [weekFull[r.peakWeekday ?? 4], 'главный день'],
@@ -282,21 +282,21 @@ export function buildQuiz(r) {
     });
   }
 
-  // 4. Most engaging rubric (avg reactions per post)
-  const engaged = [...(r.rubrics || [])].filter((rub) => rub.posts >= 5).sort((a, b) => b.avgReactions - a.avgReactions);
-  if (engaged.length >= 4 && engaged[0].avgReactions > engaged[1].avgReactions) {
-    const best = engaged[0];
-    const options = engaged.slice(0, 4).sort((a, b) => a.name.localeCompare(b.name, 'ru')).map((rub) => [rub.id, rub.short]);
+  // 4. Top internal rubric by total reactions (excluding external market news 3239)
+  const internalRubrics = [...(r.rubrics || [])].filter((rub) => rub.id !== '3239' && rub.posts >= 5).sort((a, b) => b.reactions - a.reactions);
+  if (internalRubrics.length >= 4 && internalRubrics[0].reactions > internalRubrics[1].reactions) {
+    const best = internalRubrics[0];
+    const options = internalRubrics.slice(0, 4).sort((a, b) => a.name.localeCompare(b.name, 'ru')).map((rub) => [rub.id, rub.short]);
     questions.push({
       kind: 'rubric',
-      prompt: 'Какая рубрика собирала больше всего реакций в среднем на 1 публикацию?',
+      prompt: 'Какая внутренняя рубрика (кроме рыночных новостей) собрала больше всего реакций?',
       options,
       correct: best.id,
-      fact: `«${best.name}» — лидер вовлечённости: ${n(best.avgReactions)} реакций на публикацию.`,
+      fact: `«${best.name}» — лидер среди внутренних рубрик: ${reactionsWord(best.reactions)} на ${postsWord(best.posts)}.`,
       context: {
         label: 'На основании чего',
-        basis: 'Делим сумму всех реакций рубрики на число её публикаций (учитываем рубрики от 5 постов).',
-        rows: engaged.slice(0, 4).map((rub, idx) => [`${idx + 1} место · ${rub.short}`, `${n(rub.avgReactions)} / пост (${n(rub.posts)} публ.)`]),
+        basis: 'Сравниваем суммарное число реакций во внутренних рубриках канала за год.',
+        rows: internalRubrics.slice(0, 4).map((rub, idx) => [`${idx + 1} место · ${rub.short}`, `${reactionsWord(rub.reactions)} (${n(rub.posts)} публ.)`]),
       },
     });
   }
@@ -330,22 +330,21 @@ export function buildQuiz(r) {
     });
   }
 
-  // 6. Biggest poll of the year
-  const topPolls = (r.polls?.top || []).filter((p) => p.totalVoters > 0);
-  if (topPolls.length >= 4 && topPolls[0].totalVoters > topPolls[1].totalVoters) {
-    const best = topPolls[0];
-    const shorten = (s) => (s.length > 64 ? `${s.slice(0, 62).trim()}…` : s);
-    const options = topPolls.slice(0, 4).sort((a, b) => a.question.localeCompare(b.question, 'ru')).map((p) => [String(p.id), shorten(p.question)]);
+  // 6. Top market news theme of the year
+  const topThemes = (r.marketThemes || []).filter((t) => t.posts > 0);
+  if (topThemes.length >= 4 && topThemes[0].posts > topThemes[1].posts) {
+    const best = topThemes[0];
+    const options = topThemes.slice(0, 4).sort((a, b) => a.name.localeCompare(b.name, 'ru')).map((t) => [t.name, t.name]);
     questions.push({
-      kind: 'poll',
-      prompt: 'Какой опрос собрал больше всего участников в 2026 году?',
+      kind: 'theme',
+      prompt: 'Какая тема чаще всего выходила в рыночных и продуктовых новостях?',
       options,
-      correct: String(best.id),
-      fact: `«${best.question}» — ${n(best.totalVoters)} ${plural(best.totalVoters, 'участник', 'участника', 'участников')} (${dateLabel(best.date)}).`,
+      correct: best.name,
+      fact: `«${best.name}» — главная тема года: ${postsWord(best.posts)} и ${reactionsWord(best.reactions)}.`,
       context: {
         label: 'На основании чего',
-        basis: `Всего за год в канале прошло ${n(r.polls.total)} опросов (${n(r.polls.totalVotes)} голосов в сумме).`,
-        rows: topPolls.slice(0, 3).map((p, idx) => [`${idx + 1} место · ${n(p.totalVoters)} гол.`, shorten(p.question)]),
+        basis: 'Считаем публикации по тематическим заголовкам в рубрике «Продуктовые и рыночные новости».',
+        rows: topThemes.slice(0, 4).map((t, idx) => [`${idx + 1} место · ${t.name}`, `${postsWord(t.posts)} (${n(t.reactions)} ♥)`]),
       },
     });
   }

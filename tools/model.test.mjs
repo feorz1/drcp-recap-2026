@@ -110,7 +110,7 @@ test('real ДРЭЦП export builds valid compact report with all expected metri
   assert.equal(report.channel, 'ДРЭЦП');
   assert.equal(report.year, '2026');
   assert.equal(report.rawMessages, 1717);
-  assert.equal(report.total, 1026);
+  assert.equal(report.total, 1025);
   assert.equal(report.diagnostics.excludedMessages, 2);
   assert.ok(!report.topPosts.some((p) => p.id === 5064 || p.id === 3542));
   assert.ok(!report.timeline.some((p) => p.id === 5064 || p.id === 3542));
@@ -119,13 +119,31 @@ test('real ДРЭЦП export builds valid compact report with all expected metri
   assert.equal(report.formats.video.count, 137);
   assert.equal(report.formats.round.count, 29);
   assert.equal(report.reactions.total, 9004);
-  assert.equal(report.polls.total, 44);
   assert.equal(report.links, 1207);
   assert.equal(report.edited, 880);
   assert.equal(report.weekdays[5], 0); // 0 posts on Saturday
   assert.equal(report.peakWeekday, 4); // Friday
   assert.equal(report.peakHour, 9); // 09:00
-  assert.equal(report.rubrics.length, 8);
+  // General merged into Важная информация (3233) -> 7 rubrics
+  assert.equal(report.rubrics.length, 7);
+  assert.ok(!report.rubrics.some((r) => r.id === 'general'));
+  const imp = report.rubrics.find((r) => r.id === '3233');
+  assert.equal(imp.posts, 160);
+  // Мероприятия #1 & #2 («Легенды ГПБ») merged into single #1 entry (55 reactions)
+  const evRub = report.rubrics.find((r) => r.id === '3235');
+  assert.equal(evRub.topPosts[0].reactions, 55);
+  assert.match(evRub.topPosts[0].title, /Легенды ГПБ/);
+  // Custom title overrides applied
+  assert.equal(report.topPosts.find((p) => p.id === 4849)?.title, 'Обучающее видео Газпром Бонус');
+  assert.equal(report.rubrics.find((r) => r.id === '3550')?.topPosts.find((p) => p.id === 3831)?.title, '#ПРО_НАС: Дима Завалко — супергерой Экосистемы, который договорился с собой');
+  assert.equal(report.rubrics.find((r) => r.id === '3550')?.topPosts.find((p) => p.id === 3700)?.title, '#ПРО_НАС: Илона Незнамова — Мастер Вкуса и Движения');
+  // Events featured ranked by reactions descending
+  for (let i = 1; i < report.events.featured.length; i++) {
+    assert.ok(report.events.featured[i - 1].reactions >= report.events.featured[i].reactions);
+  }
+  // March 6 video (#3598) + caption (#3599) merged -> 33 reactions
+  const march8 = report.production.items.find((p) => p.id === 3598 || p.id === 3599);
+  assert.equal(march8?.reactions, 33);
   assert.ok(report.events.total >= 55 && report.events.total <= 70);
   assert.equal(report.production.total, 13);
   assert.equal(report.production.shootsCount, 8);

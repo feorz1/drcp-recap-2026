@@ -42,6 +42,7 @@ const storyScenes = {
   'wave-top': scene(1, magentaWave, [0, 0, 0.22, 0], 1, 'wave'),
   'mesh-events': scene(4, magentaWave, [0.22, -0.02, 2.3, 0], 1, 'wave'),
   'harmonic-prod': scene(5, violetBlue, [0, 0, 2.5, 0], 1, 'wave'),
+  'wave-themes': scene(1, royalBlue, [0, 0, 0.18, 0], 0.96, 'wave'),
   'wave-polls': scene(1, royalBlue, [0, 0, 0.18, 0], 0.96, 'wave'),
   'mesh-timeline': scene(4, cyanSilk, [0.05, -0.06, 0.8, 0], 1, 'wave'),
   'wave-finale': scene(5, royalBlue, [0, 0, 1.1, 0], 1, 'wave'),

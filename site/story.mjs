@@ -38,7 +38,7 @@ export const storyThemesById = {
   'top-posts': { paper: '#08144a', ink: '#f4f8ff', muted: '#d6e4ff', accent: '#6ec4ff', graphic: '#856cff', tile: '#132474' },
   events: { paper: '#08144a', ink: '#f4f8ff', muted: '#d4e2ff', accent: '#5cc2ff', graphic: '#a46bff', tile: '#13216c' },
   production: { paper: '#08144a', ink: '#f4f8ff', muted: '#d2e1ff', accent: '#6ac4ff', graphic: '#6e76ff', tile: '#12226e' },
-  polls: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#58ccff', graphic: '#4e80ff', tile: '#10246e' },
+  themes: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#58ccff', graphic: '#4e80ff', tile: '#10246e' },
   timeline: { paper: '#08144a', ink: '#f4f8ff', muted: '#d2e2ff', accent: '#5ec6ff', graphic: '#7a72ff', tile: '#11226b' },
   summary: { paper: '#08144a', ink: '#f4f8ff', muted: '#d4e4ff', accent: '#58c4ff', graphic: '#5a7eff', tile: '#122472' },
 };
@@ -57,7 +57,7 @@ const baseBackdrops = {
   'top-posts': 'wave-top',
   events: 'mesh-events',
   production: 'harmonic-prod',
-  polls: 'wave-polls',
+  themes: 'wave-themes',
   timeline: 'mesh-timeline',
   summary: 'wave-finale',
 };
@@ -120,7 +120,6 @@ function cover(r) {
   <div class="story-cover-copy">${eyebrow(`${r.channel} · Итоги ${r.year}`)}
     <h1 id="chapter-title" tabindex="-1">Год новостей<br>и событий<br><span>команды</span></h1>
     <p class="story-deck">${e(r.narration || 'Рубрики, события, съёмки и главные новости команды, из которых сложился год')}</p>
-    <p class="story-cover-period">${icon('calendar', 15)} ${periodLabel(r)}</p>
   </div>`);
 }
 
@@ -189,7 +188,7 @@ function reactions(r, s) {
   const comboBadge = s.emojiCombo > 1 ? `<span class="story-emoji-combo">×${n(s.emojiCombo)}</span>` : '';
   return screen('reactions', `<div class="story-head">${eyebrow('Реакции года')}
     ${figure(r.reactions?.total || 0)}
-    <p class="story-lead">${plural(r.reactions?.total || 0, 'реакция', 'реакции', 'реакций')} · в среднем ${n(r.reactions?.avgPerPost || 0)} на публикацию</p>
+    <p class="story-lead">${plural(r.reactions?.total || 0, 'реакция', 'реакции', 'реакций')} на ${n(r.reactions?.postsWithReactions || 0)} публикациях</p>
   </div>
   ${top.length ? `<div class="story-emojis ed-reactions-grid" aria-label="Топ реакций — нажмите для эффекта">${top.slice(0, 6).map(([glyph, count, share]) => `
     <button type="button" class="story-emoji-tile ed-reaction-tile" data-action="emoji-pop" data-value="${e(glyph)}" aria-label="Запустить салют ${e(glyph)}: ${n(count)} (${pct(share)})">
@@ -215,7 +214,7 @@ function media(r, s) {
     audio: ['аудиозапись вышла в канале', 'аудиозаписи вышли в канале', 'аудиозаписей вышли в канале'],
     link: ['ссылку добавили в публикации', 'ссылки добавили в публикации', 'ссылок добавили в публикации'],
   };
-  const shortlist = ['photo', 'video', 'round', 'album', 'poll'];
+  const shortlist = ['photo', 'video', 'round', 'album'];
   if (!shortlist.includes(key)) shortlist.push(key);
   const subNote = key === 'album'
     ? `До ${n(r.maxAlbum)} кадров в одном альбоме · ${n(r.albumItems)} дополнительных вложений`
@@ -236,27 +235,28 @@ function media(r, s) {
 
 // 06. Топ по рубрикам
 function rubrics(r, s) {
-  const byEng = s.rubricMode === 'engagement';
-  const list = [...(r.rubrics || [])].sort((a, b) => (byEng ? b.avgReactions - a.avgReactions || b.reactions - a.reactions : b.posts - a.posts));
-  const maxVal = Math.max(1, ...list.map((item) => (byEng ? item.avgReactions : item.posts)));
+  const byReact = s.rubricMode === 'reactions';
+  const list = [...(r.rubrics || [])].sort((a, b) => (byReact ? b.reactions - a.reactions || b.posts - a.posts : b.posts - a.posts));
+  const maxVal = Math.max(1, ...list.map((item) => (byReact ? item.reactions : item.posts)));
+  const totalReact = Math.max(1, r.reactions?.total || list.reduce((sum, item) => sum + item.reactions, 0));
   const volLeader = [...(r.rubrics || [])].sort((a, b) => b.posts - a.posts)[0];
-  const engLeader = [...(r.rubrics || [])].sort((a, b) => b.avgReactions - a.avgReactions)[0];
-  const insight = byEng
-    ? `«${engLeader?.short}» — абсолютный лидер вовлечённости (${n(engLeader?.avgReactions)} реакций на 1 пост).`
-    : `«${volLeader?.short}» — лидер по объёму (${pct(volLeader?.share)} всех публикаций), но по реакциям на пост лидируют «${engLeader?.short}»!`;
+  const reactRunner = [...(r.rubrics || [])].filter((item) => item.id !== volLeader?.id).sort((a, b) => b.reactions - a.reactions)[0];
+  const insight = byReact
+    ? `«${volLeader?.short}» лидирует по реакциям (${n(volLeader?.reactions)}), а среди внутренних рубрик впереди «${reactRunner?.short}» (${n(reactRunner?.reactions)}).`
+    : `«${volLeader?.short}» — лидер по объёму (${pct(volLeader?.share)} всех публикаций), далее идут «${list[1]?.short}» и «${list[2]?.short}».`;
 
   return screen('rubrics', `<div class="story-head">${eyebrow('Топ по рубрикам')}
-    ${heading(byEng ? 'Вовлечённость рубрик' : 'Объём публикаций', 'story-words-title')}
+    ${heading(byReact ? 'Реакции по рубрикам' : 'Объём публикаций', 'story-words-title')}
     <div class="story-chips ed-mode-toggle" role="group" aria-label="Режим сортировки рубрик">
-      ${button('rubric-mode', 'posts', 'По числу публикаций', 'story-chip', !byEng)}
-      ${button('rubric-mode', 'engagement', 'По реакциям на 1 пост', 'story-chip', byEng)}
+      ${button('rubric-mode', 'posts', 'По числу публикаций', 'story-chip', !byReact)}
+      ${button('rubric-mode', 'reactions', 'По числу реакций', 'story-chip', byReact)}
     </div>
   </div>
   <ol class="story-word-rank ed-rubric-rank">${list.map((rub, i) => {
-    const val = byEng ? rub.avgReactions : rub.posts;
+    const val = byReact ? rub.reactions : rub.posts;
     const width = Math.max(8, Math.round((val / maxVal) * 100));
-    const display = byEng ? `${n(rub.avgReactions)} ♥` : n(rub.posts);
-    const meta = byEng ? `${n(rub.posts)} публ. · ${n(rub.reactions)} реакций` : `${pct(rub.share)} · ${n(rub.avgReactions)} ♥/пост`;
+    const display = byReact ? `${n(rub.reactions)} ♥` : n(rub.posts);
+    const meta = byReact ? `${postsWord(rub.posts)} · ${pct(rub.reactions / totalReact)} всех реакций` : `${pct(rub.share)} · ${reactionsWord(rub.reactions)}`;
     return `<li style="--fill:${width}%;--rubric-color:${e(rub.color)}">
       <span class="story-word-idx">${String(i + 1).padStart(2, '0')}</span>
       <span class="ed-rubric-dot" aria-hidden="true"></span>
@@ -278,7 +278,7 @@ function rubricTop(r, s) {
     <div class="story-head">
       ${eyebrow('Топ статей по рубрикам')}
       <span class="ed-rubric-pill" style="--rubric-color:${e(rub.color)}">${icon(rub.icon || 'spark', 15)} ${e(rub.name)}</span>
-      <p class="story-note ed-rubric-sub">${postsWord(rub.posts)} · ${reactionsWord(rub.reactions)} · ${n(rub.avgReactions)} на пост</p>
+      <p class="story-note ed-rubric-sub">${postsWord(rub.posts)} · ${reactionsWord(rub.reactions)}</p>
     </div>
     <ol class="ed-article-list">${top3.map((post, i) => `
       <li class="ed-article-row holo-card" data-holo="soft">
@@ -287,7 +287,7 @@ function rubricTop(r, s) {
         <div class="ed-article-body">
           <strong class="ed-article-title">${e(post.title)}</strong>
           <div class="ed-article-meta">
-            <span>${e(dateLabel(post.date))}</span>
+            <span>${e(post.dateText || dateLabel(post.date))}</span>
             ${post.mediaLabel ? `<span>· ${e(post.mediaLabel)}</span>` : ''}
           </div>
         </div>
@@ -401,52 +401,20 @@ function production(r, s) {
     : body);
 }
 
-// 11. Опросы и главные темы рынка
-function polls(r, s) {
-  const mode = s.pollsTab || 'polls';
-  const toggle = `<div class="story-chips ed-mode-toggle" role="group" aria-label="Раздел">
-    ${button('polls-tab', 'polls', `${icon('poll', 14)} Опросы (${n(r.polls?.total || 0)})`, 'story-chip', mode === 'polls')}
-    ${button('polls-tab', 'themes', `${icon('globe', 14)} Темы рынка`, 'story-chip', mode === 'themes')}
-  </div>`;
-
-  if (mode === 'themes') {
-    const themes = (r.marketThemes || []).slice(0, 6);
-    const maxPosts = Math.max(1, ...themes.map((t) => t.posts));
-    return screen('polls', `<div class="story-head">${eyebrow('Опросы и темы рынка')}
-      ${heading('Главные темы рынка', 'story-words-title')}
-      ${toggle}
-    </div>
-    <ol class="story-word-rank">${themes.map((t, i) => `
-      <li style="--fill:${Math.max(10, Math.round((t.posts / maxPosts) * 100))}%">
-        <span class="story-word-idx">${String(i + 1).padStart(2, '0')}</span>
-        <div class="story-word-main"><strong>${e(t.name)}</strong><small class="ed-rubric-meta">${n(t.avgReactions)} ♥/пост</small></div>
-        <span class="story-word-count">${n(t.posts)}</span>
-      </li>`).join('')}</ol>
-    ${note('По тегам и заголовкам рубрики «Продуктовые и рыночные новости».')}`);
-  }
-
-  const fav = r.polls?.readerFavorites;
-  const topPoll = r.polls?.top?.[0];
-  const answers = fav?.answers?.slice(0, 5) || topPoll?.answers?.slice(0, 5) || [];
-  const maxVotes = Math.max(1, ...answers.map((a) => a.voters));
-
-  return screen('polls', `<div class="story-head">${eyebrow('Опросы и темы рынка')}
-    ${heading(`${n(r.polls?.total || 0)} ${plural(r.polls?.total || 0, 'опрос', 'опроса', 'опросов')}`, 'story-words-title')}
-    ${toggle}
+// 11. Главные темы рынка
+function themes(r) {
+  const list = (r.marketThemes || []).slice(0, 7);
+  const maxPosts = Math.max(1, ...list.map((t) => t.posts));
+  return screen('themes', `<div class="story-head">${eyebrow('Рынок и продукты')}
+    ${heading('Главные темы рынка', 'story-words-title')}
   </div>
-  ${fav ? `<div class="ed-poll-card holo-card" data-holo="soft">
-    <span class="holo-rim" aria-hidden="true"></span>
-    <p class="ed-poll-kicker">Любимые рубрики по опросу читателей · ${n(fav.totalVoters)} участников</p>
-    <ol class="ed-poll-bars">${answers.map((ans) => `
-      <li style="--fill:${Math.max(8, Math.round((ans.voters / maxVotes) * 100))}%">
-        <div class="ed-poll-row"><span>${e(ans.text)}</span><strong>${n(ans.voters)}</strong></div>
-        <span class="ed-poll-track"><i></i></span>
-      </li>`).join('')}</ol>
-  </div>` : topPoll ? `<div class="ed-poll-card holo-card" data-holo="soft">
-    <p class="ed-poll-kicker">Самый массовый опрос · ${n(topPoll.totalVoters)} участников</p>
-    <p class="ed-poll-q">${e(topPoll.question)}</p>
-  </div>` : ''}
-  ${note(`Всего читатели отдали ${n(r.polls?.totalVotes || 0)} голосов · все опросы и темы рынка в «Подробнее».`)}`);
+  <ol class="story-word-rank ed-rubric-rank">${list.map((t, i) => `
+    <li style="--fill:${Math.max(10, Math.round((t.posts / maxPosts) * 100))}%">
+      <span class="story-word-idx">${String(i + 1).padStart(2, '0')}</span>
+      <div class="story-word-main"><strong>${e(t.name)}</strong><small class="ed-rubric-meta">${reactionsWord(t.reactions)}</small></div>
+      <span class="story-word-count">${n(t.posts)}</span>
+    </li>`).join('')}</ol>
+  ${note('По тегам и заголовкам рубрики «Продуктовые и рыночные новости».')}`);
 }
 
 // 12. Таймлайн года
@@ -491,7 +459,7 @@ function timeline(r, s) {
     ${presentTopics.slice(0, 4).map(([id, label]) => button('tl-filter', id, e(label), 'story-tl-filter', filter === id)).join('')}
   </div>` : '';
 
-  return screen('timeline', `<div class="story-head">${eyebrow(`Таймлайн · ${periodLabel(r)}`)}${heading('Главные публикации года', 'story-tl-title')}</div>
+  return screen('timeline', `<div class="story-head">${eyebrow('Таймлайн года')}${heading('Главные публикации года', 'story-tl-title')}</div>
     <div class="story-tl-wrap" data-tl-wrap data-tl-active="${idx}" style="--tl-pos:${pctPos}%;--tl-shift:${cardShift}%">
       <div class="story-tl-stage">
         <div class="story-tl-card holo-card" data-holo="soft" data-tl-card aria-live="polite" aria-atomic="true">
@@ -556,7 +524,6 @@ function summary(r, s) {
               </div>
               <p class="story-pack-name">${e(r.channel)}</p>
               <span class="story-pack-meta">${n(stats.length)} ${plural(stats.length, 'итог', 'итога', 'итогов')} редакции внутри</span>
-              <span class="story-pack-period">${e(periodLabel(r))}</span>
             </div>
             <span class="story-pack-crimp is-bottom" aria-hidden="true"></span>
           </div>
@@ -575,7 +542,6 @@ function summary(r, s) {
           <span class="holo-foil" aria-hidden="true"></span><span class="holo-glare" aria-hidden="true"></span><span class="holo-rim" aria-hidden="true"></span>
           ${eyebrow(`Итоги редакции · ${r.year}`)}
           <h2 class="story-summary-title">${e(r.channel)}</h2>
-          <p class="story-note">${periodLabel(r)}</p>
           <div class="story-facts">${stats.map(([value, label], i) => `<div class="story-fact" style="--i:${i}"><strong${label === 'эмодзи № 1' ? ' class="emoji-glyph"' : ''}>${e(value)}</strong><span>${e(label)}</span></div>`).join('')}</div>
         </div>
         <div class="story-summary-actions">
@@ -598,7 +564,7 @@ export const storyViews = [
   topPosts,
   events,
   production,
-  polls,
+  themes,
   timeline,
   summary,
 ];

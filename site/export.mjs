@@ -84,7 +84,7 @@ function frameContent(r, s, i, detail) {
       return {
         title: 'Реакции года',
         big: n(r.reactions?.total || 0),
-        label: `в среднем ${n(r.reactions?.avgPerPost || 0)} на пост`,
+        label: `на ${n(r.reactions?.postsWithReactions || 0)} публикациях`,
         deck: 'Главные эмодзи-реакции читателей',
         rows: (r.reactions?.top || []).slice(0, 6).map(([glyph, count, share]) => [`${glyph} ${n(count)}`, pct(share)]),
       };
@@ -102,12 +102,12 @@ function frameContent(r, s, i, detail) {
       };
     }
     case 'rubrics': {
-      const byEng = s.rubricMode === 'engagement';
-      const list = [...(r.rubrics || [])].sort((a, b) => (byEng ? b.avgReactions - a.avgReactions : b.posts - a.posts));
+      const byReact = s.rubricMode === 'reactions';
+      const list = [...(r.rubrics || [])].sort((a, b) => (byReact ? b.reactions - a.reactions : b.posts - a.posts));
       return {
-        title: byEng ? 'Вовлечённость рубрик' : 'Топ по рубрикам',
-        deck: byEng ? 'По среднему числу реакций на 1 публикацию' : 'По числу публикаций за год',
-        rows: list.slice(0, 6).map((rub) => [byEng ? `${n(rub.avgReactions)} ♥` : n(rub.posts), rub.name]),
+        title: byReact ? 'Реакции по рубрикам' : 'Топ по рубрикам',
+        deck: byReact ? 'По сумме реакций за год' : 'По числу публикаций за год',
+        rows: list.slice(0, 6).map((rub) => [byReact ? `${n(rub.reactions)} ♥` : n(rub.posts), rub.name]),
       };
     }
     case 'rubric-top': {
@@ -150,38 +150,29 @@ function frameContent(r, s, i, detail) {
         rows: items.slice(0, 6).map((item) => [item.kindLabel, item.title]),
       };
     }
-    case 'polls': {
-      const fav = r.polls?.readerFavorites;
+    case 'themes': {
       const themes = r.marketThemes || [];
-      return s.pollsTab === 'themes'
-        ? {
-            title: 'Главные темы рынка',
-            deck: 'Рубрика «Продуктовые и рыночные новости»',
-            rows: themes.slice(0, 6).map((t) => [n(t.posts), t.name]),
-          }
-        : {
-            title: 'Опросы читателей',
-            big: n(r.polls?.total || 0),
-            label: `${plural(r.polls?.total || 0, 'опрос', 'опроса', 'опросов')} · ${n(r.polls?.totalVotes || 0)} голосов`,
-            deck: fav ? fav.question : 'Самые активные голосования года',
-            rows: (fav?.answers || []).slice(0, 5).map((a) => [n(a.voters), a.text]),
-          };
+      return {
+        title: 'Главные темы рынка',
+        deck: 'Рубрика «Продуктовые и рыночные новости»',
+        rows: themes.slice(0, 6).map((t) => [n(t.posts), t.name]),
+      };
     }
     case 'timeline': {
       const items = timelineItems(r, s.tlFilter || 'all', s.tlHidden);
       const current = items[Math.max(0, Math.min(items.length - 1, s.tlIndex || 0))];
       return {
         title: 'Таймлайн года',
-        big: current ? dateLabel(current.date) : '2026',
+        big: current ? dateLabel(current.date) : r.year,
         label: current ? `${current.topic} · ♥ ${n(current.reactions)}` : '',
-        deck: current ? current.title : periodLabel(r),
+        deck: current ? current.title : `Главные публикации ${r.year} года`,
         rows: items.slice(0, 5).map((item) => [dateLabel(item.date), item.title]),
       };
     }
     case 'summary':
       return {
         title: r.channel,
-        deck: `Итоги редакции ${r.year} · ${periodLabel(r)}`,
+        deck: `Итоги редакции ${r.year}`,
         stats: summaryStats(r),
       };
     default:
@@ -395,7 +386,7 @@ function makeScene(canvas, r, s, i, image, bg, previousBg, detail) {
     ctx.lineTo(w - inset, h - 118);
     ctx.stroke();
     lines(ctx, `${r.channel} · Итоги ${r.year}`, inset, h - 98, wide, 22, soft, { max: 1, weight: 800 });
-    lines(ctx, periodLabel(r), inset, h - 66, wide, 18, `${soft}bb`, { max: 1, weight: 650 });
+    lines(ctx, `${r.channel} · ${r.year}`, inset, h - 66, wide, 18, `${soft}bb`, { max: 1, weight: 650 });
   };
 }
 
