@@ -1199,7 +1199,7 @@ function showLockScreen(envelope, message = '') {
   stopPackMotion();
   backdrop.show('wave-hero', 0);
   header.innerHTML = `<div class="story-header-inner">
-    <div class="story-chrome"><span class="brand story-brand"><img src="./assets/snow.svg" alt="" width="32" height="32"><span><b>ДРЭЦП</b><small>2026 · Закрытый выпуск</small></span></span></div>
+    <div class="story-chrome"><span class="brand story-brand"><img src="./assets/snow.svg" alt="" width="32" height="32"><span><b>ДРЭЦП</b><small>2026 · Вход по паролю</small></span></span></div>
   </div>`;
   navigation.innerHTML = '';
   document.title = 'ДРЭЦП · Вход по паролю';
@@ -1209,9 +1209,9 @@ function showLockScreen(envelope, message = '') {
         <div class="lock-orb">
           <img src="./assets/cover.jpg" alt="" width="88" height="88">
         </div>
-        <p class="story-kicker">Закрытый выпуск команды</p>
+        <p class="story-kicker">Только для своих</p>
         <h1 id="lock-title" class="lock-title">ДРЭЦП · Итоги 2026</h1>
-        <p class="lock-lead">Введите пароль, чтобы расшифровать выпуск и открыть статистику канала</p>
+        <p class="lock-lead">Введите пароль, чтобы открыть итоги канала за 2026 год</p>
         <form id="lock-form" class="lock-form" autocomplete="off">
           <div class="lock-field">
             <input id="lock-password" name="password" type="password" class="lock-input" placeholder="Пароль доступа" autocomplete="current-password" required autofocus>

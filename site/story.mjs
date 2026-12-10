@@ -116,7 +116,7 @@ function cover(r) {
     <figcaption><span>${icon('spark', 14)} Редакционный выпуск</span><strong>${e(r.year)}</strong></figcaption>
   </figure>
   <div class="story-cover-copy">${eyebrow(`${r.channel} · Итоги ${r.year}`)}
-    <h1 id="chapter-title" tabindex="-1">Год новостей<br>и событий<br><span>команды экосистемы</span></h1>
+    <h1 id="chapter-title" tabindex="-1">Год новостей<br>и событий<br><span>команды<br>экосистемы</span></h1>
     <p class="story-deck">${e(r.narration || 'Рубрики, события, съёмки и главные новости команды, из которых сложился год')}</p>
   </div>`);
 }
