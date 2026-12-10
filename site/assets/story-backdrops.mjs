@@ -1,14 +1,14 @@
 // Gazprombank Ecosystem (ДРЭЦП) animated WebGL2 wave backdrop manager.
 import { VERT, FRAG } from './story-flow-shader.mjs';
 
-export const backdropBase = '#08144a';
+export const backdropBase = '#060d26';
 
 const palette = (a, b, c, d) => [backdropBase, a, b, c, d].flatMap((hex) => {
   const num = Number.parseInt(hex.slice(1), 16);
   return [num >> 16, (num >> 8) & 255, num & 255].map((channel) => channel / 255);
 });
 
-const scene = (kind, colors, params = [0, 0, 0, 0], amount = 1, still = 'wave') => ({
+const scene = (kind, colors, params = [0, 0, 0, 0], amount = 0.68, still = 'wave') => ({
   kind,
   colors,
   params,
@@ -16,36 +16,27 @@ const scene = (kind, colors, params = [0, 0, 0, 0], amount = 1, still = 'wave') 
   still,
 });
 
-const royalBlue = palette('#1432a8', '#2a6eff', '#5cc8ff', '#b8e8ff');
-const magentaWave = palette('#1a2a9c', '#5b4dff', '#d946ef', '#80e5ff');
-const cyanSilk = palette('#102b8e', '#1e78ff', '#48d6ff', '#d4f6ff');
-const violetBlue = palette('#16248c', '#4b5bff', '#9b6bff', '#9ad8ff');
-const trophyBlue = palette('#0f217a', '#2d5eff', '#7c6aff', '#b4e4ff');
+// Strict winter sapphire palettes (no loud magenta / neon)
+const winterNavy  = palette('#0d1f54', '#1b3e8c', '#4272c4', '#9ec5ed');
+const iceSlate    = palette('#0b1d4c', '#18397d', '#3e78ba', '#b2d4f5');
+const frostIndigo = palette('#0f1e52', '#213a82', '#496db8', '#a3c2ea');
 
-// Scene kinds:
-//   1 = Figma wave.jpg (live undulating dotted wave)
-//   2 = Flowing translucent parametric silk-contour wave ribbons
-//   3 = Figma trophy.jpg (glass book & trophy wave)
-//   4 = Procedural 3D dotted particle-wave ribbon mesh
-//   5 = Twin harmonic counter-flowing wave streams
 const storyScenes = {
-  'wave-hero': scene(1, royalBlue, [0, 0, 0.0, 0], 1, 'wave'),
-  'silk-quiz': scene(2, cyanSilk, [0.16, -0.04, 0.4, 0], 1, 'wave'),
-  'mesh-numbers': scene(4, royalBlue, [0.15, -0.04, 0.2, 0], 1, 'wave'),
-  'wave-pulse': scene(1, violetBlue, [0, 0, -0.35, 0], 1, 'wave'),
-  'mesh-reactions': scene(4, magentaWave, [-0.12, 0.02, 1.4, 0], 1, 'wave'),
-  'harmonic-media': scene(5, cyanSilk, [0, 0, 0.6, 0], 1, 'wave'),
-  'wave-rubrics': scene(1, cyanSilk, [0, 0, 0.35, 0], 0.96, 'wave'),
-  'silk-rubric-0': scene(2, royalBlue, [-0.14, 0.04, 0.0, 0], 1, 'wave'),
-  'silk-rubric-1': scene(5, violetBlue, [0.12, -0.02, 1.8, 0], 1, 'wave'),
-  'silk-rubric-2': scene(4, magentaWave, [0.18, 0.0, 2.9, 0], 1, 'wave'),
-  'wave-top': scene(1, magentaWave, [0, 0, 0.22, 0], 1, 'wave'),
-  'mesh-events': scene(4, magentaWave, [0.22, -0.02, 2.3, 0], 1, 'wave'),
-  'harmonic-prod': scene(5, violetBlue, [0, 0, 2.5, 0], 1, 'wave'),
-  'wave-themes': scene(1, royalBlue, [0, 0, 0.18, 0], 0.96, 'wave'),
-  'wave-polls': scene(1, royalBlue, [0, 0, 0.18, 0], 0.96, 'wave'),
-  'mesh-timeline': scene(4, cyanSilk, [0.05, -0.06, 0.8, 0], 1, 'wave'),
-  'wave-finale': scene(5, royalBlue, [0, 0, 1.1, 0], 1, 'wave'),
+  'wave-hero':     scene(1, winterNavy,  [0, 0, 0.0, 0], 0.64, 'wave'),
+  'silk-quiz':     scene(2, iceSlate,    [0.12, -0.04, 0.4, 0], 0.62, 'wave'),
+  'mesh-numbers':  scene(4, winterNavy,  [0.12, -0.04, 0.2, 0], 0.62, 'wave'),
+  'wave-pulse':    scene(1, frostIndigo, [0, 0, -0.25, 0], 0.60, 'wave'),
+  'mesh-reactions':scene(4, iceSlate,    [-0.10, 0.02, 1.2, 0], 0.60, 'wave'),
+  'harmonic-media':scene(5, iceSlate,    [0, 0, 0.6, 0], 0.60, 'wave'),
+  'wave-rubrics':  scene(1, iceSlate,    [0, 0, 0.25, 0], 0.58, 'wave'),
+  'silk-rubric-0': scene(2, winterNavy,  [-0.10, 0.04, 0.0, 0], 0.60, 'wave'),
+  'silk-rubric-1': scene(5, frostIndigo, [0.10, -0.02, 1.6, 0], 0.60, 'wave'),
+  'silk-rubric-2': scene(4, iceSlate,    [0.14, 0.0, 2.4, 0], 0.60, 'wave'),
+  'mesh-events':   scene(4, frostIndigo, [0.16, -0.02, 2.0, 0], 0.60, 'wave'),
+  'harmonic-prod': scene(5, winterNavy,  [0, 0, 2.2, 0], 0.60, 'wave'),
+  'wave-themes':   scene(1, winterNavy,  [0, 0, 0.16, 0], 0.58, 'wave'),
+  'mesh-timeline': scene(4, iceSlate,    [0.05, -0.05, 0.8, 0], 0.60, 'wave'),
+  'wave-finale':   scene(5, winterNavy,  [0, 0, 1.0, 0], 0.64, 'wave'),
 };
 
 export const availableBackdrops = Object.keys(storyScenes);
@@ -105,7 +96,7 @@ export function createStoryBackdrop(canvas, { maxPixels = 520000, onTextureReady
     for (const field of ['uScene', 'uPal', 'uTime', 'uAmount', 'uParams', 'uShift', 'uFx']) names.push(field + suffix);
   }
   const uniform = Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(program, name)]));
-  gl.uniform3f(uniform.uBg, 8 / 255, 20 / 255, 74 / 255);
+  gl.uniform3f(uniform.uBg, 6 / 255, 13 / 255, 38 / 255);
   gl.uniform1f(uniform.uTexAspect, 3840 / 1080);
 
   const textures = [createPlaceholderTexture(gl), createPlaceholderTexture(gl)];
@@ -237,7 +228,7 @@ export function attachStoryBackdrop(host, canvas, motionPreference, pulse) {
   }
 
   function tick(now) {
-    if (now - last >= 30 && renderer) {
+    if (now - last >= 48 && renderer) {
       last = now;
       host.toggleAttribute('data-live', renderer.draw(now, pulse?.()));
     }

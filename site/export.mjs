@@ -74,10 +74,10 @@ function frameContent(r, s, i, detail) {
         title: 'Пульс редакции',
         big: weekFull[peakWd],
         label: `${postsWord(r.weekdays?.[peakWd] || 0)} · главный час ${clockLabel(peakHour)}`,
-        deck: detail ? `Тепловая карта 7×24 (${r.timezone})` : `Суббота — ${n(r.weekdays?.[5] || 0)} публикаций`,
+        deck: detail ? `Тепловая карта 7×24 (${r.timezone})` : 'Рабочий ритм редакции (Пн–Пт)',
         heat: detail ? r.heat : null,
         cell: s.cell ?? 0,
-        rows: (r.weekdays || []).map((c, idx) => [n(c), weekFull[idx]]).slice(0, 5),
+        rows: (r.weekdays || []).slice(0, 5).map((c, idx) => [n(c), weekFull[idx]]),
       };
     }
     case 'reactions':
@@ -115,18 +115,7 @@ function frameContent(r, s, i, detail) {
       return {
         title: rub?.name || 'Топ статей по рубрикам',
         deck: rub ? `${postsWord(rub.posts)} · ${reactionsWord(rub.reactions)}` : '',
-        rows: (rub?.topPosts || []).slice(0, 3).map((p) => [`♥ ${n(p.reactions)}`, `${dateLabel(p.date)} · ${p.title}`]),
-      };
-    }
-    case 'top-posts': {
-      const list = r.topPosts || [];
-      const current = list[s.topPostIdx || 0] || list[0];
-      return {
-        title: detail ? 'Абсолютный топ года' : current?.title || 'Топ года',
-        big: !detail && current ? n(current.reactions) : '',
-        label: !detail && current ? `${plural(current.reactions, 'реакция', 'реакции', 'реакций')} · ${current.topic}` : '',
-        deck: !detail && current ? dateLabel(current.date, true) : 'Лучшие публикации канала за год',
-        rows: (detail ? list.slice(0, 6) : list.slice(0, 3)).map((p) => [`♥ ${n(p.reactions)}`, p.title]),
+        rows: (rub?.topPosts || []).slice(0, 3).map((p) => [`♥ ${n(p.reactions)}`, `${p.dateText || dateLabel(p.date)} · ${p.title}`]),
       };
     }
     case 'events': {

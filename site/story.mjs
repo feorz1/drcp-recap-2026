@@ -27,20 +27,19 @@ import { quizContent } from './views.mjs';
 export const hasCover = (r) => r.cover === true;
 
 export const storyThemesById = {
-  cover: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe0ff', accent: '#56beff', graphic: '#4f7cff', tile: '#11226b' },
-  quiz: { paper: '#08144a', ink: '#f4f8ff', muted: '#d2e2ff', accent: '#62c8ff', graphic: '#7a6bff', tile: '#122472' },
-  numbers: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#52c4ff', graphic: '#3b82f6', tile: '#102168' },
-  pulse: { paper: '#08144a', ink: '#f4f8ff', muted: '#d1e1ff', accent: '#6cb8ff', graphic: '#6b6dff', tile: '#112066' },
-  reactions: { paper: '#08144a', ink: '#f4f8ff', muted: '#d8e3ff', accent: '#66c6ff', graphic: '#c06bff', tile: '#14216e' },
-  formats: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#54d0ff', graphic: '#4a85ff', tile: '#0f236d' },
-  rubrics: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#60c4ff', graphic: '#3b8bff', tile: '#10236b' },
-  'rubric-top': { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#5ec8ff', graphic: '#5e7bff', tile: '#11236e' },
-  'top-posts': { paper: '#08144a', ink: '#f4f8ff', muted: '#d6e4ff', accent: '#6ec4ff', graphic: '#856cff', tile: '#132474' },
-  events: { paper: '#08144a', ink: '#f4f8ff', muted: '#d4e2ff', accent: '#5cc2ff', graphic: '#a46bff', tile: '#13216c' },
-  production: { paper: '#08144a', ink: '#f4f8ff', muted: '#d2e1ff', accent: '#6ac4ff', graphic: '#6e76ff', tile: '#12226e' },
-  themes: { paper: '#08144a', ink: '#f4f8ff', muted: '#cfe2ff', accent: '#58ccff', graphic: '#4e80ff', tile: '#10246e' },
-  timeline: { paper: '#08144a', ink: '#f4f8ff', muted: '#d2e2ff', accent: '#5ec6ff', graphic: '#7a72ff', tile: '#11226b' },
-  summary: { paper: '#08144a', ink: '#f4f8ff', muted: '#d4e4ff', accent: '#58c4ff', graphic: '#5a7eff', tile: '#122472' },
+  cover:        { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  quiz:         { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  numbers:      { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  pulse:        { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  reactions:    { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  formats:      { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  rubrics:      { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  'rubric-top': { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  events:       { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  production:   { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  themes:       { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  timeline:     { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
+  summary:      { paper: '#060d26', ink: '#f4f8ff', muted: '#cfe0fa', accent: '#7ec0ff', graphic: '#5a8ce0', tile: '#0c1a47' },
 };
 
 export const storyThemes = chapters.map(([id]) => storyThemesById[id]);
@@ -54,7 +53,6 @@ const baseBackdrops = {
   formats: 'harmonic-media',
   rubrics: 'wave-rubrics',
   'rubric-top': 'silk-rubric-0',
-  'top-posts': 'wave-top',
   events: 'mesh-events',
   production: 'harmonic-prod',
   themes: 'wave-themes',
@@ -118,7 +116,7 @@ function cover(r) {
     <figcaption><span>${icon('spark', 14)} Редакционный выпуск</span><strong>${e(r.year)}</strong></figcaption>
   </figure>
   <div class="story-cover-copy">${eyebrow(`${r.channel} · Итоги ${r.year}`)}
-    <h1 id="chapter-title" tabindex="-1">Год новостей<br>и событий<br><span>команды</span></h1>
+    <h1 id="chapter-title" tabindex="-1">Год новостей<br>и событий<br><span>команды экосистемы</span></h1>
     <p class="story-deck">${e(r.narration || 'Рубрики, события, съёмки и главные новости команды, из которых сложился год')}</p>
   </div>`);
 }
@@ -139,47 +137,45 @@ function numbers(r, s) {
   const caption = !active
     ? 'В выбранном периоде публикаций нет.'
     : activeIdx === peakIdx
-      ? `${monthLabel(active.key, r.year)}\u00A0— пик года (${postsWord(active.count)}) · самый активный день:\u00A0${dateLabel(r.peak?.key)} (${postsWord(r.peak?.count || 0)})`
-      : `${monthLabel(active.key, r.year)}\u00A0— ${postsWord(active.count)}${active.peak ? ` · пик месяца:\u00A0${dateLabel(active.peak.key)}` : ''}`;
+      ? `${monthLabel(active.key, r.year)} — пик года (${postsWord(active.count)})`
+      : `${monthLabel(active.key, r.year)} — ${postsWord(active.count)}`;
   return screen('numbers', `<div class="story-head">${eyebrow('Год в цифрах')}
-    ${figure(r.total)}<p class="story-lead">${plural(r.total, 'публикация', 'публикации', 'публикаций')} с учётом группировки ${n(r.albums)} альбомов</p>
+    ${figure(r.total)}<p class="story-lead">${plural(r.total, 'публикация', 'публикации', 'публикаций')} вышло в канале за год</p>
   </div>
   ${r.month.length >= 2 && r.month.length <= 18 ? `<div class="story-bars" role="group" aria-label="Публикации по месяцам" style="--story-bar-count:${r.month.length}">${r.month.map((m, i) => {
     const label = `${monthLabel(m.key, r.year)}: ${postsWord(m.count)}`;
     const letter = shortMonth[Number(m.key.slice(5, 7)) - 1][0].toUpperCase();
     return `<button type="button" class="story-bar-btn${m.count === max ? ' peak' : ''}" data-action="month" data-value="${i}" aria-pressed="${i === activeIdx}" aria-label="${e(label)}" title="${e(label)}" style="--story-bar:${Math.max(5, (m.count / max) * 100)}%;--story-bar-order:${i}"><span class="story-bar-track"><i></i></span>${compactLabels ? `<small aria-hidden="true">${letter}</small>` : ''}</button>`;
   }).join('')}</div>` : ''}
-  <div class="story-facts ed-facts-4">
-    ${fact(n(r.activeDays), plural(r.activeDays, 'активный день', 'активных дня', 'активных дней'))}
-    ${fact(n(r.albums), plural(r.albums, 'альбом', 'альбома', 'альбомов'))}
-    ${fact(n(r.links), plural(r.links, 'ссылка', 'ссылки', 'ссылок'))}
-    ${fact(n(r.edited), plural(r.edited, 'правка', 'правки', 'правок'))}
+  <div class="story-facts ed-facts-3">
+    ${fact(n(r.activeDays), plural(r.activeDays, 'день с постами', 'дня с постами', 'дней с постами'))}
+    ${fact(n(r.links), plural(r.links, 'ссылка в материалах', 'ссылки в материалах', 'ссылок в материалах'))}
+    ${fact(n(r.rubrics?.length || 0), plural(r.rubrics?.length || 0, 'рубрика', 'рубрики', 'рубрик'))}
   </div>
   ${note(caption)}`);
 }
 
 // 03. Пульс редакции
 function pulse(r) {
-  const wd = r.weekdays || Array(7).fill(0);
+  const wd = (r.weekdays || Array(7).fill(0)).slice(0, 5);
   const maxWd = Math.max(1, ...wd);
-  const peakWd = r.peakWeekday ?? wd.indexOf(maxWd);
+  const peakWd = Math.min(4, r.peakWeekday ?? wd.indexOf(maxWd));
   const peakHour = r.peakHour ?? 9;
   const peakHourCount = r.hours?.[peakHour] || 0;
-  const zeroSat = wd[5] === 0;
+  const workdayTotal = wd.reduce((sum, c) => sum + c, 0);
   return screen('pulse', `<div class="story-head">${eyebrow('Пульс редакции')}
     <button type="button" class="story-format-mark story-toy" data-action="toy-spark" data-value="pulse" aria-label="Пульс редакции">${icon('clock', 36)}</button>
     ${heading(weekFull[peakWd], 'story-name')}
     <p class="story-lead">главный день выхода новостей — <strong>${n(wd[peakWd])}</strong> ${plural(wd[peakWd], 'публикация', 'публикации', 'публикаций')}</p>
   </div>
-  <div class="story-bars ed-week-bars" role="group" aria-label="Публикации по дням недели" style="--story-bar-count:7">${wd.map((count, i) => {
+  <div class="story-bars ed-week-bars" role="group" aria-label="Публикации по будням" style="--story-bar-count:5">${wd.map((count, i) => {
     const label = `${weekFull[i]}: ${postsWord(count)}`;
-    return `<div class="story-bar-btn ed-static-bar${i === peakWd ? ' peak' : ''}${count === 0 ? ' is-zero' : ''}" title="${e(label)}" aria-label="${e(label)}" style="--story-bar:${count ? Math.max(8, (count / maxWd) * 100) : 2}%;--story-bar-order:${i}"><span class="ed-bar-val">${n(count)}</span><span class="story-bar-track"><i></i></span><small>${week[i]}</small></div>`;
+    return `<div class="story-bar-btn ed-static-bar${i === peakWd ? ' peak' : ''}" title="${e(label)}" aria-label="${e(label)}" style="--story-bar:${count ? Math.max(8, (count / maxWd) * 100) : 2}%;--story-bar-order:${i}"><span class="ed-bar-val">${n(count)}</span><span class="story-bar-track"><i></i></span><small>${week[i]}</small></div>`;
   }).join('')}</div>
   <div class="story-facts">
     ${fact(clockLabel(peakHour), `главный час (${n(peakHourCount)} публ.)`)}
-    ${fact(zeroSat ? '0' : n(wd[5]), zeroSat ? 'в субботу — день тишины' : 'публикаций в субботу')}
-  </div>
-  ${note('Тепловая карта публикаций 7×24 доступна в разделе «Подробнее».')}`);
+    ${fact(n(workdayTotal), 'публикаций в будни')}
+  </div>`);
 }
 
 // 04. Реакции года
@@ -201,28 +197,19 @@ function reactions(r, s) {
 
 // 05. Фото, видео и кружки
 function media(r, s) {
-  const key = r.formats?.[s.format] ? s.format : 'photo';
-  const f = r.formats[key] || { count: 0, share: 0 };
+  const shortlist = ['photo', 'video', 'round'];
+  const key = shortlist.includes(s.format) ? s.format : 'photo';
+  const f = r.formats?.[key] || { count: 0, share: 0 };
   const labelForms = {
     photo: ['фотографию опубликовали в канале', 'фотографии опубликовали в канале', 'фотографий опубликовали в канале'],
     video: ['видеоролик вышел в канале', 'видеоролика вышли в канале', 'видеороликов вышли в канале'],
     round: ['кружок записали с места событий', 'кружка записали с места событий', 'кружков записали с места событий'],
-    album: ['мульти-альбом собрали за год', 'мульти-альбома собрали за год', 'мульти-альбомов собрали за год'],
-    poll: ['опрос провели среди читателей', 'опроса провели среди читателей', 'опросов провели среди читателей'],
-    document: ['документ прикрепили к постам', 'документа прикрепили к постам', 'документов прикрепили к постам'],
-    gif: ['гифку опубликовали в ленте', 'гифки опубликовали в ленте', 'гифок опубликовали в ленте'],
-    audio: ['аудиозапись вышла в канале', 'аудиозаписи вышли в канале', 'аудиозаписей вышли в канале'],
-    link: ['ссылку добавили в публикации', 'ссылки добавили в публикации', 'ссылок добавили в публикации'],
   };
-  const shortlist = ['photo', 'video', 'round', 'album'];
-  if (!shortlist.includes(key)) shortlist.push(key);
-  const subNote = key === 'album'
-    ? `До ${n(r.maxAlbum)} кадров в одном альбоме · ${n(r.albumItems)} дополнительных вложений`
-    : key === 'photo'
-      ? `Включая кадры из ${n(r.albums)} мульти-альбомов (до ${n(r.maxAlbum)} фото в одном посте)`
-      : key === 'round'
-        ? 'Живые репортажи с конференций, демо-дней и съёмочных площадок'
-        : `${n(r.formats.document?.count || 0)} документов · ${n(r.formats.gif?.count || 0)} GIF · ${n(r.formats.audio?.count || 0)} аудио`;
+  const subNote = key === 'photo'
+    ? 'Кадры с конференций и форумов, фотоотчёты из командировок, бэкстейдж съёмок и портреты команды в рубрике #ПРО_НАС'
+    : key === 'video'
+      ? 'Обучающий сериал про Газпром Бонус Плюс, поздравительный ролик к 8 Марта, сюжеты с ГПБ Конфы, ТВ-эфиры и видеоинтервью'
+      : 'Живые репортажи с конференций, демо-дней, выездных встреч и съёмочных площадок';
 
   return screen('formats', `<div class="story-head">${eyebrow('Фото, видео и кружки')}
     <button type="button" class="story-format-mark story-toy" data-action="toy-spark" data-value="format" aria-label="Пульс формата: ${e(MEDIA_FORMATS[key][0])}">${formatIcon(key, 40)}</button>
@@ -301,37 +288,7 @@ function rubricTop(r, s) {
     : body);
 }
 
-// 08. Абсолютный топ статей года
-function topPosts(r, s) {
-  const list = (r.topPosts || []).slice(0, 10);
-  if (!list.length) return screen('top-posts', `${eyebrow('Абсолютный топ года')}${heading('Публикаций пока нет')}`);
-  const idx = Math.max(0, Math.min(list.length - 1, s.topPostIdx || 0));
-  const post = list[idx];
-  const body = `<div class="ed-feature-slide" aria-live="polite" aria-atomic="true">
-    <div class="story-head">
-      ${eyebrow('Абсолютный топ года')}
-      <div class="ed-top-badges">
-        <span class="ed-rank-chip">№ ${String(idx + 1).padStart(2, '0')}</span>
-        <span class="ed-rubric-pill" style="--rubric-color:${e(post.color)}">${e(post.topic)}</span>
-        <span class="ed-date-chip">${e(dateLabel(post.date))}</span>
-      </div>
-    </div>
-    <div class="ed-feature-card holo-card" data-holo="card" data-action="toy-spark" data-value="award" role="button" tabindex="0" aria-label="Карточка лучшей публикации">
-      <span class="holo-foil" aria-hidden="true"></span><span class="holo-glare" aria-hidden="true"></span><span class="holo-rim" aria-hidden="true"></span>
-      <h2 id="chapter-title" class="ed-feature-title" tabindex="-1">${e(post.title)}</h2>
-      ${post.excerpt ? `<p class="ed-feature-excerpt">${e(post.excerpt)}</p>` : ''}
-      <div class="ed-feature-foot">
-        <span class="ed-big-react">${icon('heart', 18)} <strong>${n(post.reactions)}</strong> ${plural(post.reactions, 'реакция', 'реакции', 'реакций')}</span>
-        <div class="ed-react-pills">${formatReactionPills(post.topReactions)}</div>
-      </div>
-    </div>
-  </div>`;
-  return screen('top-posts', list.length > 1
-    ? carousel('top-post-turn', 'Переключение лучших статей', 'Предыдущая статья', 'Следующая статья', `Место ${idx + 1} из ${list.length}`, false, false, body)
-    : body);
-}
-
-// 09. Мероприятия года
+// 08. Мероприятия года
 function events(r, s) {
   const featured = r.events?.featured?.length ? r.events.featured : (r.events?.items || []).slice(0, 10);
   if (!featured.length) return screen('events', `${eyebrow('Мероприятия года')}${heading('Мероприятия не найдены')}`);
@@ -445,19 +402,13 @@ function timeline(r, s) {
   if (!allItems.length) {
     return screen('timeline', `${eyebrow('Таймлайн года')}${heading('Хронология года', 'story-tl-title')}${note(hidden.length ? 'Все публикации на таймлайне скрыты.' : 'В выборке пока нет публикаций для таймлайна.')}${hidden.length ? button('tl-restore', '', `Вернуть скрытые (${n(hidden.length)})`, 'story-pill-button') : ''}`);
   }
-  const presentTopics = [...new Map(allItems.map((item) => [item.topicId, item.topic])).entries()];
-  const filter = presentTopics.some(([id]) => id === s.tlFilter) ? s.tlFilter : 'all';
-  const items = timelineItems(r, filter, hidden);
+  const items = timelineItems(r, 'all', hidden);
   const idx = Math.max(0, Math.min(items.length - 1, s.tlIndex || 0));
   const active = items[idx];
   const pctPos = (active.visualPos * 100).toFixed(2);
   const cardShift = ((active.visualPos - 0.5) * 18).toFixed(2);
   const wave = timelineActivity(r, 36);
   const ticks = timelineTicks(r);
-  const filters = presentTopics.length > 1 ? `<div class="story-tl-filters" role="group" aria-label="Фильтр по рубрикам">
-    ${button('tl-filter', 'all', 'Все', 'story-tl-filter', filter === 'all')}
-    ${presentTopics.slice(0, 4).map(([id, label]) => button('tl-filter', id, e(label), 'story-tl-filter', filter === id)).join('')}
-  </div>` : '';
 
   return screen('timeline', `<div class="story-head">${eyebrow('Таймлайн года')}${heading('Главные публикации года', 'story-tl-title')}</div>
     <div class="story-tl-wrap" data-tl-wrap data-tl-active="${idx}" style="--tl-pos:${pctPos}%;--tl-shift:${cardShift}%">
@@ -483,7 +434,6 @@ function timeline(r, s) {
           ${turnButton('tl-step', -1, 'Предыдущая публикация', items.length < 2)}
           ${turnButton('tl-step', 1, 'Следующая публикация', items.length < 2)}
         </div>
-        ${filters}
       </div>
       <div class="story-tl-footer-bar">
         <p class="story-tl-hint">Ведите курсором по шкале без клика или запустите автоплей</p>
@@ -520,7 +470,7 @@ function summary(r, s) {
             <div class="story-pack-face">
               <span class="story-pack-series">ИТОГИ ГОДА · ${e(r.year)}</span>
               <div class="story-pack-emblem" aria-hidden="true">
-                <img src="./assets/star.png" alt="" width="44" height="52">
+                <img src="./assets/snow.svg" alt="" width="36" height="36">
               </div>
               <p class="story-pack-name">${e(r.channel)}</p>
               <span class="story-pack-meta">${n(stats.length)} ${plural(stats.length, 'итог', 'итога', 'итогов')} редакции внутри</span>
@@ -561,7 +511,6 @@ export const storyViews = [
   media,
   rubrics,
   rubricTop,
-  topPosts,
   events,
   production,
   themes,

@@ -96,12 +96,12 @@ export function numbers(r, s) {
   const activeIdx = Math.max(0, Math.min(r.month.length - 1, s.month || 0));
   const selected = r.month[activeIdx];
   const longest = r.longestPost;
-  return section('numbers', `${postsWord(r.total)} (${n(r.rawMessages)} сырых записей) за ${e(r.year)} год.`, `
+  return section('numbers', `${postsWord(r.total)} за ${e(r.year)} год.`, `
     <div class="headline-stats">${cards([
       [n(r.total), 'публикаций', 'layers'],
-      [n(r.albums), `альбомов (до ${n(r.maxAlbum)} кадров)`, 'camera'],
+      [n(r.activeDays), plural(r.activeDays, 'день с постами', 'дня с постами', 'дней с постами'), 'calendar'],
       [n(r.links), 'ссылок в постах', 'link'],
-      [n(r.edited), 'редакционных правок', 'pen'],
+      [n(r.rubrics?.length || 0), plural(r.rubrics?.length || 0, 'рубрика', 'рубрики', 'рубрик'), 'spark'],
     ])}</div>
     <div class="panel-grid">
       <section class="panel graph-panel">
@@ -114,14 +114,14 @@ export function numbers(r, s) {
         <span class="label">Месяц под лупой</span>
         <h2>${e(monthLabel(selected.key, r.year))}</h2>
         <p class="feature-number">${n(selected.count)} <small>${plural(selected.count, 'публикация', 'публикации', 'публикаций')}</small></p>
-        <p class="muted">Реакций: <strong>${n(selected.reactions)}</strong> · Фото: <strong>${n(selected.photos)}</strong> · Видео: <strong>${n(selected.videos)}</strong> · Альбомов: <strong>${n(selected.albums)}</strong>.</p>
+        <p class="muted">Реакций: <strong>${n(selected.reactions)}</strong> · Фото: <strong>${n(selected.photos)}</strong> · Видео: <strong>${n(selected.videos)}</strong>.</p>
         ${selected.peak ? `<p class="muted">Пик месяца: ${dateLabel(selected.peak.key)} (${postsWord(selected.peak.count)}).</p>` : ''}
         ${selected.topTopic ? `<p class="muted">Главная рубрика месяца: <strong>${e(selected.topTopic)}</strong>.</p>` : ''}
       </aside>
     </div>
     <section class="panel">
       <h2>Редакционный масштаб и тексты</h2>
-      <p>Общий объём текстов канала за ${e(r.year)} год — <strong>${n(r.totalChars)}</strong> символов (<strong>${n(r.totalWords)}</strong> слов). Медианная длина поста — <strong>${r.medianLength ? `${n(r.medianLength)} симв.` : '—'}</strong>. Активных дней — <strong>${n(r.activeDays)}</strong>, максимальная серия публикаций подряд — <strong>${n(r.streak)}</strong> дн.</p>
+      <p>Общий объём текстов канала за ${e(r.year)} год — <strong>${n(r.totalChars)}</strong> символов (<strong>${n(r.totalWords)}</strong> слов). Медианная длина поста — <strong>${r.medianLength ? `${n(r.medianLength)} симв.` : '—'}</strong>. Дней с постами — <strong>${n(r.activeDays)}</strong>.</p>
       ${longest ? `<div class="ed-detail-callout">
         <span class="label">Самый длинный лонгрид года · ${e(dateLabel(longest.date))}</span>
         <h3>${e(longest.title)}</h3>
@@ -154,7 +154,7 @@ export function pulse(r, s) {
       </div>
     </section>
     <div class="panel-grid">
-      <section class="panel"><h2>По дням недели</h2>${table(['День', 'Публикаций', 'Доля'], (r.weekdays || []).map((c, i) => [weekFull[i], n(c), pct(r.total ? c / r.total : 0)]))}</section>
+      <section class="panel"><h2>По будням</h2>${table(['День', 'Публикаций', 'Доля'], (r.weekdays || []).slice(0, 5).map((c, i) => [weekFull[i], n(c), pct(r.total ? c / r.total : 0)]))}</section>
       <section class="panel"><h2>Главные часы эфира</h2>${table(['Час', 'Публикаций', 'Доля'], (r.hours || []).map((c, h) => [h, c]).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([h, c]) => [clockLabel(h), n(c), pct(r.total ? c / r.total : 0)]))}</section>
     </div>
   `);

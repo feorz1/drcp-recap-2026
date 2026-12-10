@@ -151,7 +151,7 @@ test('real ДРЭЦП export builds valid compact report with all expected metri
 
   const quiz = buildQuiz(report);
   assert.equal(quiz.length, 6);
-  assert.equal(chapters.length, 14);
+  assert.equal(chapters.length, 13);
 });
 
 test('encryptReport and decryptReport protect report with AES-256-GCM and reject wrong password', async () => {

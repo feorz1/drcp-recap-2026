@@ -4025,9 +4025,202 @@ ul.story-ranking li { position: relative }
   cursor: wait;
 }
 
+.story-foot-note,
 .lock-foot {
   margin: 2px 0 0;
   font-size: 0.75rem;
   color: rgba(186, 212, 248, 0.62);
   text-wrap: balance;
+}
+
+/* === Quiet-Luxury Festive Winter Editorial Overhaul === */
+:root {
+  --story-base: #060d26;
+  --story-paper: #060d26;
+  --story-accent: #7ec0ff;
+  --story-cream: #9fd0ff;
+  --story-deck: #081236;
+  --story-ui: #d4e4fa;
+  --story-muted: rgba(210, 226, 248, 0.78);
+}
+
+/* Subtle retina snowfall canvas over calmed backdrop */
+.story-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Remove loud holographic foil, rainbow borders, and neon glows */
+.holo-foil,
+.holo-glare,
+.holo-rim {
+  display: none !important;
+}
+
+.story-cover-media {
+  box-shadow: 0 22px 54px rgba(2, 6, 22, 0.62);
+  border: 1px solid rgba(188, 216, 255, 0.18);
+}
+
+.story-cover-art figcaption {
+  background: rgba(10, 21, 58, 0.9);
+  color: #e6f2ff;
+  border: 1px solid rgba(188, 216, 255, 0.24);
+  box-shadow: 0 10px 26px rgba(2, 6, 22, 0.5);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Calm, strict frosted surfaces with razor-thin hairline borders */
+.ed-feature-card,
+.ed-article-row,
+.ed-poll-card,
+.story-tl-card,
+.story-summary-card,
+.story-quiz .quiz-basis,
+.lock-card {
+  background: rgba(9, 18, 48, 0.76);
+  backdrop-filter: blur(20px) saturate(112%);
+  -webkit-backdrop-filter: blur(20px) saturate(112%);
+  border: 1px solid rgba(190, 218, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 46px rgba(2, 6, 22, 0.44);
+}
+
+.story-fact,
+.story-emoji-tile,
+.story-word-rank li,
+.story-quiz .answer {
+  background: rgba(9, 19, 52, 0.72);
+  border: 1px solid rgba(190, 218, 255, 0.15);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Strict restrained primary buttons (crisp frost-white on navy, no neon glow) */
+.story-nav .story-next,
+.story-card-download,
+.lock-submit {
+  background: linear-gradient(180deg, #eff6ff 0%, #d4e8ff 100%);
+  color: #071232;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 24px rgba(2, 6, 22, 0.36);
+}
+
+.story-nav .story-next:hover,
+.story-card-download:hover,
+.lock-submit:hover:not(:disabled) {
+  background: #ffffff;
+  filter: none;
+}
+
+.story-chip[aria-pressed="true"],
+.story-tl-play[aria-pressed="true"] {
+  background: rgba(226, 240, 255, 0.94);
+  color: #071232;
+  border-color: rgba(255, 255, 255, 0.8);
+  box-shadow: none;
+}
+
+.story-chip,
+.story-paddle,
+.story-round,
+.story-nav .story-secondary,
+.story-nav .story-detail-btn {
+  background: rgba(10, 20, 54, 0.68);
+  border-color: rgba(190, 218, 255, 0.18);
+  box-shadow: none;
+}
+
+.story-paddle:hover,
+.story-chip:hover {
+  background: rgba(18, 34, 82, 0.82);
+  border-color: rgba(190, 218, 255, 0.36);
+}
+
+/* Clean brand snowflake icon */
+.story-brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  filter: none;
+}
+
+/* Restrained metallic winter navy booster pack */
+.story-pack {
+  filter: drop-shadow(0 20px 38px rgba(2, 6, 22, 0.62));
+}
+.story-pack-cap,
+.story-pack-body {
+  background: linear-gradient(145deg, #13255c 0%, #0a153a 48%, #102152 100%);
+  border-color: rgba(190, 218, 255, 0.22);
+}
+.story-pack-emblem {
+  border-color: rgba(190, 218, 255, 0.32);
+  background: rgba(10, 22, 60, 0.62);
+  box-shadow: none;
+}
+.story-pack-emblem img {
+  width: 36px;
+  height: 36px;
+  filter: none;
+}
+.story-pack-tab {
+  background: linear-gradient(180deg, #eff6ff 0%, #cfe4ff 100%);
+  color: #071232;
+  box-shadow: 0 4px 12px rgba(2, 6, 22, 0.35);
+}
+.story-pack-series {
+  color: #d6e8ff;
+  background: rgba(190, 218, 255, 0.10);
+  border-color: rgba(190, 218, 255, 0.28);
+}
+
+/* Clean 3-column facts on #numbers */
+.ed-facts-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 560px);
+}
+@media (max-width: 520px) {
+  .ed-facts-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+/* Subtle workweek bar accent (calm frost blue, no loud neon) */
+.story-bar-btn.peak .story-bar-track i {
+  background: linear-gradient(180deg, #d8ecff 0%, #7cb8ff 100%);
+  box-shadow: none;
+}
+
+/* Calm timeline controls centered without rubric filter pills */
+.story-tl-controls {
+  justify-content: center;
+}
+
+/* Clean restrained typography shadow */
+.story h1,
+.story-kicker,
+.story-lead {
+  text-shadow: 0 1px 14px rgba(2, 6, 22, 0.45);
+}
+.story-kicker {
+  color: #9ec8f8;
+  letter-spacing: 0.1em;
+}
+.story-cover h1 {
+  font-size: clamp(36px, 6.2vmin, 72px);
+  line-height: 1.02;
+}
+@media (max-width: 680px) {
+  .story-cover h1 {
+    font-size: clamp(30px, min(5.8dvh, 9.6vw), 52px);
+  }
 }

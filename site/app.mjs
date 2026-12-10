@@ -21,11 +21,11 @@ import {
   rubrics as rubricsDetail,
   summary as summaryDetail,
   timeline as timelineDetail,
-  topPosts as topPostsDetail,
 } from './views.mjs';
 import { storyBackdropKey, storyViews, timelineCardBody } from './story.mjs';
 import { decryptReport } from './crypto.mjs';
 import { attachStoryBackdrop } from './assets/story-backdrops.mjs';
+import { attachStorySnow } from './assets/story-snow.mjs';
 import { createMusic } from './assets/story-music.mjs';
 import { createStoryFX } from './assets/story-fx.mjs';
 
@@ -46,7 +46,6 @@ const detailViews = [
   mediaFormats,
   rubricsDetail,
   rubricTopDetail,
-  topPostsDetail,
   eventsDetail,
   productionDetail,
   themesDetail,
@@ -85,62 +84,7 @@ const backdrop = attachStoryBackdrop(
   reduceMotion,
   music?.pulse
 );
-const starSlots = [...document.querySelectorAll('#story-stars .story-star-slot')];
-
-// Choreographed asymmetric constellations per chapter: [x%, y%, scale, rotateDeg, opacity]
-// Mirrors Figma's signature twin-star pairing (hero + smaller companion) + distant accent
-const STAR_CONSTELLATIONS = {
-  cover:        [[10, 14, 1.15, -8, 0.86], [15.5, 25, 0.62, 12, 0.72], [93.5, 16, 0.78, 8, 0.76], [94.5, 76, 0.48, -14, 0.58]],
-  quiz:         [[84, 15, 1.05, 10, 0.80], [90, 27, 0.56, -8, 0.66], [11, 72, 0.74, -12, 0.68], [17, 81, 0.42, 16, 0.52]],
-  numbers:      [[9, 68, 0.68, -10, 0.66], [16, 54, 0.44, 14, 0.54], [85, 22, 1.12, 8, 0.82], [91, 13, 0.54, -12, 0.64]],
-  pulse:        [[12, 22, 0.92, -6, 0.74], [8, 35, 0.46, 15, 0.58], [88, 66, 0.96, 11, 0.76], [82, 77, 0.48, -9, 0.56]],
-  reactions:    [[14, 16, 1.08, -12, 0.84], [20, 26, 0.58, 10, 0.70], [84, 16, 0.98, 12, 0.82], [90, 28, 0.52, -10, 0.64]],
-  formats:      [[88, 22, 1.10, 9, 0.82], [82, 33, 0.54, -14, 0.66], [10, 24, 0.68, -8, 0.64], [14, 74, 0.50, 12, 0.54]],
-  rubrics:      [[8, 18, 0.86, -9, 0.72], [13, 30, 0.48, 11, 0.58], [91, 68, 0.94, 8, 0.74], [86, 79, 0.44, -15, 0.52]],
-  'rubric-top': [[7, 26, 0.96, -7, 0.76], [12, 16, 0.50, 14, 0.62], [92, 62, 0.88, 10, 0.72], [87, 74, 0.46, -11, 0.56]],
-  'top-posts':  [[9, 17, 1.04, -8, 0.80], [14.5, 28, 0.54, 12, 0.66], [90, 68, 0.94, 10, 0.76], [84.5, 78, 0.48, -10, 0.60]],
-  events:       [[89, 18, 1.04, 11, 0.80], [83, 11, 0.52, -10, 0.64], [9, 66, 0.86, -8, 0.72], [15, 76, 0.46, 14, 0.56]],
-  production:   [[10, 20, 1.02, -11, 0.80], [16, 12, 0.52, 8, 0.64], [90, 28, 0.82, 12, 0.72], [85, 72, 0.56, -9, 0.60]],
-  themes:       [[86, 16, 0.98, 7, 0.76], [91, 28, 0.48, -13, 0.62], [10, 62, 0.82, -9, 0.70], [16, 73, 0.44, 15, 0.54]],
-  timeline:     [[11, 14, 0.88, -10, 0.76], [17, 22, 0.46, 12, 0.60], [87, 15, 0.96, 9, 0.78], [92, 25, 0.50, -11, 0.62]],
-  summary:      [[10, 18, 1.08, -9, 0.84], [15.5, 29, 0.56, 12, 0.68], [89, 19, 0.98, 10, 0.80], [84, 74, 0.54, -12, 0.64]],
-};
-
-function syncStars(index, subShift = 0, pulse = false) {
-  if (!starSlots.length) return;
-  const id = chapters[index]?.[0] || 'cover';
-  const layout = STAR_CONSTELLATIONS[id] || STAR_CONSTELLATIONS.cover;
-  starSlots.forEach((slot, i) => {
-    const [bx, by, bs, br, bo] = layout[i] || layout[0];
-    // Subtle orbital shift when cycling items inside carousels
-    const orbit = subShift ? Math.sin(subShift * 1.15 + i * 1.7) * 3.2 : 0;
-    const orbitY = subShift ? Math.cos(subShift * 0.95 + i * 2.1) * 2.6 : 0;
-    const rot = br + (subShift ? ((i % 2 ? 1 : -1) * subShift * 7) : 0);
-    slot.style.setProperty('--sx', `${(bx + orbit).toFixed(2)}%`);
-    slot.style.setProperty('--sy', `${(by + orbitY).toFixed(2)}%`);
-    slot.style.setProperty('--ss', bs.toFixed(2));
-    slot.style.setProperty('--sr', `${rot.toFixed(1)}deg`);
-    slot.style.setProperty('--so', bo.toFixed(2));
-    if (pulse && !reduceMotion.matches) {
-      slot.classList.remove('is-glint');
-      void slot.offsetWidth;
-      slot.classList.add('is-glint');
-    }
-  });
-}
-
-if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  window.addEventListener('pointermove', (event) => {
-    if (reduceMotion.matches || !starSlots.length) return;
-    const nx = event.clientX / Math.max(1, window.innerWidth) - 0.5;
-    const ny = event.clientY / Math.max(1, window.innerHeight) - 0.5;
-    starSlots.forEach((slot, i) => {
-      const depth = (i % 2 === 0 ? 18 : 10) * (i < 2 ? 1 : -0.8);
-      slot.style.setProperty('--px', `${(-nx * depth).toFixed(1)}px`);
-      slot.style.setProperty('--py', `${(-ny * depth).toFixed(1)}px`);
-    });
-  }, { passive: true });
-}
+const snow = attachStorySnow(document.querySelector('#story-snow'), reduceMotion);
 const fx = createStoryFX({
   canvas: document.querySelector('#story-fx'),
   stage,
@@ -243,7 +187,7 @@ function chrome(index) {
   header.innerHTML = `<div class="story-header-inner">
     <nav class="story-progress" aria-label="Прогресс выпуска">${chapters.map(([id, title], i) =>
       `<a class="${i === 0 ? 'cover-step ' : ''}${i < index ? 'done' : ''}" href="#${id}" aria-label="${e(title)}" title="${e(title)}"${index === i ? ' aria-current="step"' : ''}></a>`).join('')}</nav>
-    <div class="story-chrome"><a class="brand story-brand" href="#cover"><img src="./assets/star.png" alt="" width="34" height="40"><span><b>${e(report.channel)}</b><small>${e(report.year)} · ${subtitle}</small></span></a>
+    <div class="story-chrome"><a class="brand story-brand" href="#cover"><img src="./assets/snow.svg" alt="" width="32" height="32"><span><b>${e(report.channel)}</b><small>${e(report.year)} · ${subtitle}</small></span></a>
     <div class="story-actions">
       ${music ? `<button class="story-round" type="button" data-action="sound" aria-label="Музыка" aria-pressed="${soundOn}" title="${soundOn ? 'Выключить музыку' : 'Включить музыку'}">${icon(soundOn ? 'sound' : 'mute', 18)}</button>` : ''}
       <button class="story-round" type="button" data-action="import" aria-label="Импорт JSON" title="Импорт JSON">${icon('upload', 18)}</button>
@@ -262,8 +206,7 @@ function render() {
   chrome(index);
   storyContent.innerHTML = storyViews[index](report, state);
   backdrop.show(storyBackdropKey(index, report, state), previous === null ? 0 : Math.sign(index - previous));
-  syncStars(index, 0, previous !== null && previous !== index);
-  const moods = [0.34, 0.58, 0.52, 0.44, 0.72, 0.64, 0.48, 0.62, 0.78, 0.68, 0.56, 0.5, 0.66, 0.8];
+  const moods = [0.34, 0.58, 0.52, 0.44, 0.72, 0.64, 0.48, 0.62, 0.68, 0.56, 0.5, 0.66, 0.8];
   music?.setMood({ energy: moods[index] ?? 0.5, prog: index >= 10 ? 1 : 0 });
   navigation.innerHTML = nav(index);
   stage.scrollTop = 0;
@@ -368,11 +311,6 @@ function changeRender(trigger) {
   if (detail && detailViews[index]) updateMarkup(detail, detailViews[index](report, state));
   updateMarkup(storyContent, storyViews[index](report, state));
   backdrop.show(storyBackdropKey(index, report, state), Number(trigger?.dataset?.value) < 0 ? -1 : 1);
-  const subStep = chapters[index]?.[0] === 'rubric-top' ? state.rubricIdx
-    : chapters[index]?.[0] === 'top-posts' ? state.topPostIdx
-    : chapters[index]?.[0] === 'events' ? state.eventIdx
-    : chapters[index]?.[0] === 'production' ? state.prodIdx : 0;
-  syncStars(index, subStep, Boolean(trigger?.closest?.('.story-paddle')));
   if (chapters[index][0] === 'quiz') updateMarkup(navigation, nav(index));
   if (hadFocus && document.activeElement !== active) {
     const focus = active.isConnected && !active.closest('[inert]') ? active
@@ -400,6 +338,7 @@ function showDialog(title, body, opener, detail = false, theme = '') {
   stopTimelinePlay();
   stopPackMotion();
   backdrop.pause(true);
+  snow.pause(true);
   dialog.scrollTop = 0;
 }
 
@@ -1157,6 +1096,7 @@ document.addEventListener('submit', (event) => {
 
 dialog.addEventListener('close', () => {
   backdrop.pause(false);
+  snow.pause(false);
   detailReturn = null;
   delete dialog.dataset.theme;
   worker?.terminate();
@@ -1258,9 +1198,8 @@ function showLockScreen(envelope, message = '') {
   stopTimelinePlay();
   stopPackMotion();
   backdrop.show('wave-hero', 0);
-  syncStars(0, 0, false);
   header.innerHTML = `<div class="story-header-inner">
-    <div class="story-chrome"><span class="brand story-brand"><img src="./assets/star.png" alt="" width="34" height="40"><span><b>ДРЭЦП</b><small>2026 · Закрытый выпуск</small></span></span></div>
+    <div class="story-chrome"><span class="brand story-brand"><img src="./assets/snow.svg" alt="" width="32" height="32"><span><b>ДРЭЦП</b><small>2026 · Закрытый выпуск</small></span></span></div>
   </div>`;
   navigation.innerHTML = '';
   document.title = 'ДРЭЦП · Вход по паролю';
