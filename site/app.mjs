@@ -69,6 +69,32 @@ let exportUrls = [];
 let toastTimer = 0;
 let detailReturn = null;
 let shownChapter = null;
+const production = location.origin === 'https://feorz1.github.io' &&
+  location.pathname.startsWith('/drcp-recap-2026/');
+
+// Optional module: a blocked counter must never prevent access to the recap.
+let analytics = { record() {} };
+function startAnalytics(consent) {
+  if (!production || consent === false) return;
+  import('./analytics.mjs').then(({ createAnalytics }) => {
+    analytics = createAnalytics(analyticsState);
+    analytics.enable(consent);
+    analytics.record('view');
+  }).catch(() => {});
+}
+
+function analyticsState() {
+  if (!initial || report !== initial || shownChapter === null) return null;
+  let layer = 0;
+  if (dialog.open) {
+    if (dialog.querySelector('#chapter-detail')) layer = 1;
+    else if (dialog.querySelector('.menu-list')) layer = 2;
+    else return null;
+  } else if (chapters[shownChapter][0] === 'summary' && state.summaryOpened) layer = 3;
+  const step = chapters[shownChapter][0] === 'quiz' && !state.quizDone ? state.question + 1 : 0;
+  return { slide: shownChapter, layer, step };
+}
+
 let storyTimer = 0;
 let countFrame = 0;
 let tlFrame = 0;
@@ -217,6 +243,7 @@ function render() {
   navigation.innerHTML = nav(index);
   stage.scrollTop = 0;
   document.title = `${report.channel} · ${index ? chapters[index][1] : `Итоги ${report.year}`}`;
+  if (previous !== index) analytics.record('view');
   if (previous !== index && !reduceMotion.matches) {
     animateStory(previous === null ? 'intro' : index > previous ? 'next' : 'back');
   }
@@ -595,6 +622,7 @@ async function downloadSummaryPng(trigger) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+    analytics.record('png-ready');
     toast('Итоговая карточка сохранена в PNG.');
     fx.pulseAt(trigger, { count: 22, emojis: topChannelEmojis(), speed: 300, sfx: 'correct' });
   } catch (error) {
@@ -611,6 +639,7 @@ async function toggleSound() {
     if (soundOn) music.stop();
     else await music.start();
     soundOn = !soundOn;
+    analytics.record(soundOn ? 'sound-on' : 'sound-off');
     const control = header.querySelector('[data-action=sound]');
     control?.setAttribute('aria-pressed', String(soundOn));
     if (control) {
@@ -722,6 +751,7 @@ const actions = {
     const all = buildQuiz(report);
     if (state.question + 1 >= all.length) {
       state.quizDone = true;
+      analytics.record('quiz-done');
       const right = all.filter((q, j) => state.answers[j] === q.correct).length;
       if (right * 2 >= all.length) {
         fx.celebrate(topChannelEmojis());
@@ -785,6 +815,7 @@ function finishPackOpen(scene) {
   const reveal = scene.querySelector('[data-pack-reveal]');
   if (!reveal) return;
   state.summaryOpened = true;
+  analytics.record('pack-revealed');
   reveal.removeAttribute('aria-hidden');
   reveal.inert = false;
   if (reduceMotion.matches) {
@@ -955,6 +986,7 @@ stage.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     stopPackMotion();
     const rect = tearZone.getBoundingClientRect();
+    analytics.record('pack-tear', event);
     packDrag = { id: event.pointerId, scene, tearZone, rect, startX: event.clientX, moved: 0, progress: 0, lastSpark: 0 };
     scene.dataset.packState = 'tearing';
     tearZone.setPointerCapture?.(event.pointerId);
@@ -1031,9 +1063,10 @@ stage.addEventListener('pointerout', (event) => {
   if (scrub && !scrub.contains(event.relatedTarget)) syncTimelineUI(null, false);
 });
 
-function activate(trigger, point = null) {
+function activate(trigger, point) {
   if (trigger.getAttribute('aria-disabled') === 'true') return;
   const { action, value } = trigger.dataset;
+  if (point === undefined) analytics.record(action);
   actions[action]?.(value, trigger, point);
   if (!withoutRender.has(action)) changeRender(trigger);
 }
@@ -1087,7 +1120,7 @@ document.addEventListener('keydown', (event) => {
   const direction = event.key === 'ArrowRight' || (vertical && ['ArrowDown', 'PageDown', ' '].includes(event.key)) ? 1
     : event.key === 'ArrowLeft' || (vertical && ['ArrowUp', 'PageUp'].includes(event.key)) ? -1 : 0;
   const destination = direction && neighbour(chapter(), direction);
-  if (destination) { event.preventDefault(); go(destination[0]); }
+  if (destination) { event.preventDefault(); analytics.record('keys'); go(destination[0]); }
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -1196,7 +1229,7 @@ stage.addEventListener('touchend', (event) => {
   const delta = Math.abs(dx) >= 1.4 * Math.abs(dy) ? dx : (!scrollable() && Math.abs(dy) >= 1.4 * Math.abs(dx) ? dy : 0);
   if (Math.abs(delta) < 52 && !(Math.abs(dx) > 28 && velocity > 0.45 && Math.abs(dx) >= 1.4 * Math.abs(dy))) return;
   const destination = neighbour(chapter(), delta < 0 ? 1 : -1);
-  if (destination) go(destination[0]);
+  if (destination) { analytics.record('swipe'); go(destination[0]); }
 }, { passive: true });
 
 let lastWheel = 0;
@@ -1213,7 +1246,7 @@ stage.addEventListener('wheel', (event) => {
   if (Math.abs(wheelAmount) < 24) return;
   wheelAdvanced = true;
   const destination = neighbour(chapter(), wheelAmount > 0 ? 1 : -1);
-  if (destination) go(destination[0]);
+  if (destination) { analytics.record('wheel'); go(destination[0]); }
 }, { passive: true });
 
 function showLockScreen(envelope, message = '') {
@@ -1244,6 +1277,7 @@ function showLockScreen(envelope, message = '') {
             </button>
           </div>
           <p id="lock-error" class="lock-error" role="alert">${e(message)}</p>
+          ${production ? '<label class="lock-stats"><input type="checkbox" id="allow-stats">Разрешить анонимный сбор переходов и нажатий на слайдах (храним 30 дней)</label>' : ''}
           <button type="submit" class="button story-next lock-submit">Открыть итоги ${icon('arrow')}</button>
         </form>
         <p class="lock-foot">Отчёт расшифровывается в вашем браузере</p>
@@ -1276,6 +1310,7 @@ async function unlockWithPassword(form) {
     if (decrypted?.version !== 2) throw new Error('Некорректная версия отчёта.');
     try { sessionStorage.setItem(PASS_STORAGE_KEY, password); } catch {}
     lockedEnvelope = null;
+    startAnalytics(Boolean(form.querySelector('#allow-stats')?.checked));
     initial = decrypted;
     report = initial;
     state = fresh(report);
@@ -1307,6 +1342,7 @@ async function start() {
         try {
           const decrypted = await decryptReport(envelope, savedPass);
           if (decrypted?.version === 2) {
+            startAnalytics();
             initial = decrypted;
             report = initial;
             state = fresh(report);
