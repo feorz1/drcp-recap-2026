@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { buildReport } from '../site/model.mjs';
 import { decryptReport, encryptReport } from '../site/crypto.mjs';
 import { classifyEvent, classifyMediaProduction, cleanHeadline, normalizeMarketTheme } from '../site/rules.mjs';
-import { buildQuiz, chapters } from '../site/ui.mjs';
+import { storyViews } from '../site/story.mjs';
+import { buildQuiz, chapters, dictionarySelection, readerSelection, rubricRanking } from '../site/ui.mjs';
 
 test('cleanHeadline skips greeting lines and strips leading emoji markers', () => {
   assert.equal(
@@ -103,8 +104,8 @@ test('classifyEvent and classifyMediaProduction separate real events, shoots, po
   assert.equal(classifyEvent(tvPost), null);
 });
 
-test('real ДРЭЦП export builds valid compact report with all expected metrics and quiz', async () => {
-  const raw = JSON.parse((await readFile('/Users/gpbu7557/Downloads/drcp/result.json', 'utf8')).replace(/^\uFEFF/, ''));
+test('original December 8 report keeps its metrics and quiz', { skip: !process.env.DRCP_BASELINE_EXPORT }, async () => {
+  const raw = JSON.parse((await readFile(process.env.DRCP_BASELINE_EXPORT, 'utf8')).replace(/^\uFEFF/, ''));
   const report = buildReport(raw);
 
   assert.equal(report.channel, 'ДРЭЦП');
@@ -151,7 +152,7 @@ test('real ДРЭЦП export builds valid compact report with all expected metri
 
   const quiz = buildQuiz(report);
   assert.equal(quiz.length, 6);
-  assert.equal(chapters.length, 13);
+  assert.equal(chapters.length, 15);
 });
 
 test('encryptReport and decryptReport protect report with AES-256-GCM and reject wrong password', async () => {
@@ -167,4 +168,46 @@ test('encryptReport and decryptReport protect report with AES-256-GCM and reject
   assert.deepEqual(restored, sample);
 
   await assert.rejects(() => decryptReport(envelope, 'wrong-password'), /Неверный пароль/);
+});
+
+test('dictionary counts a post once per word across months, topics and spelling variants', () => {
+  const r = buildReport({ messages: [
+    { type: 'message', id: 1, date: '2026-01-03T10:00:00', reply_to_message_id: 3245, text: 'Дизайн-кейс, дизайн и идеи!' },
+    { type: 'message', id: 2, date: '2026-03-04T10:00:00', reply_to_message_id: 1, text: 'О дизайне, идеях и сервисе', reactions: [{ emoji: '🔥', count: 2 }] },
+    { type: 'message', id: 3, date: '2026-03-05T10:00:00', reply_to_message_id: 3239, text: 'Сервисы, сервис, кэшбэк, кешбэк. https://example.com/дизайн @дизайн', reactions: [{ emoji: '🔥', count: 3 }] },
+  ] });
+  const { selected } = dictionarySelection(r, { word: 'сервис' });
+  assert.equal(selected.count, 2);
+  assert.deepEqual(selected.monthly, [0, 0, 2]);
+  assert.equal(selected.topics.length, 2);
+  assert.equal(selected.example.date, '2026-03-05');
+  const design = dictionarySelection(r, { wordTopic: '3245', word: 'дизайн' }).selected;
+  assert.equal(design.count, 2);
+  assert.deepEqual(design.monthly, [1, 0, 1]);
+  assert.equal(dictionarySelection(r, { word: 'дизайн' }).selected.count, 2);
+  assert.equal(dictionarySelection(r, { word: 'кешбэк' }).selected.count, 1);
+  assert.equal(rubricRanking(r, 'avgReactions')[0].id, '3239');
+  assert.equal(rubricRanking(r, 'posts')[0].id, '3245');
+});
+
+test('poll shares use participants as denominator and reader polls follow the question', () => {
+  const poll = { question: 'Какие рубрики вам наиболее интересны?', total_voters: 4, answers: [
+    { text: 'Вопросы', voters: 3 }, { text: '<Новости>', voters: 4 },
+  ] };
+  const r = buildReport({ messages: [{ type: 'message', id: 1, date: '2026-01-03T10:00:00', poll }] });
+  const result = readerSelection(r, {});
+  assert.equal(result.multiple, true);
+  assert.equal(result.poll.answers[0].share, 1);
+  assert.equal(result.poll.answers[1].share, 0.75);
+  const html = storyViews[chapters.findIndex(([id]) => id === 'readers')](r, {});
+  assert.ok(html.includes('&lt;Новости&gt;') && !html.includes('<Новости>'));
+});
+
+test('each chapter has a matching slide including empty vocabulary and polls', () => {
+  const r = buildReport({ messages: [{ type: 'message', id: 1, date: '2026-01-01T10:00:00', text: 'Привет!' }] });
+  assert.equal(chapters.length, storyViews.length);
+  for (const id of ['dictionary', 'readers', 'rubrics']) {
+    const i = chapters.findIndex(([key]) => key === id);
+    assert.ok(storyViews[i](r, { rubricMode: 'avgReactions' }).includes('story-' + id));
+  }
 });

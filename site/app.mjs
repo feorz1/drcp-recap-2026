@@ -10,6 +10,8 @@ import {
   timelineItems,
 } from './ui.mjs';
 import {
+  dictionary as dictionaryDetail,
+  readers as readersDetail,
   events as eventsDetail,
   mediaFormats,
   numbers as numbersDetail,
@@ -46,6 +48,8 @@ const detailViews = [
   mediaFormats,
   rubricsDetail,
   rubricTopDetail,
+  dictionaryDetail,
+  readersDetail,
   eventsDetail,
   productionDetail,
   themesDetail,
@@ -124,7 +128,9 @@ function fresh(r) {
     eventCat: 'all',
     prodFilter: 'all',
     prodIdx: 0,
-    pollsTab: 'polls',
+    pollIdx: 0,
+    wordTopic: 'all',
+    word: '',
     tlIndex: 0,
     tlFilter: 'all',
     tlPlaying: false,
@@ -206,8 +212,8 @@ function render() {
   chrome(index);
   storyContent.innerHTML = storyViews[index](report, state);
   backdrop.show(storyBackdropKey(index, report, state), previous === null ? 0 : Math.sign(index - previous));
-  const moods = [0.34, 0.58, 0.52, 0.44, 0.72, 0.64, 0.48, 0.62, 0.68, 0.56, 0.5, 0.66, 0.8];
-  music?.setMood({ energy: moods[index] ?? 0.5, prog: index >= 10 ? 1 : 0 });
+  const moods = [0.34, 0.58, 0.52, 0.44, 0.72, 0.64, 0.48, 0.62, 0.54, 0.58, 0.68, 0.56, 0.5, 0.66, 0.8];
+  music?.setMood({ energy: moods[index] ?? 0.5, prog: index >= chapters.length - 3 ? 1 : 0 });
   navigation.innerHTML = nav(index);
   stage.scrollTop = 0;
   document.title = `${report.channel} · ${index ? chapters[index][1] : `Итоги ${report.year}`}`;
@@ -426,7 +432,9 @@ function diagnostics(trigger) {
 
 function method(trigger) {
   showDialog('Методика подсчёта', `<p><strong>Группировка альбомов:</strong> дополнительные фото и видео одного мульти-альбома (в той же рубрике и в пределах 2 секунд без отдельного текста) объединяются в одну логическую публикацию с суммированием реакций. При этом счётчики фото, видео и кружков учитывают все вложения целиком.</p>
-    <p><strong>Рубрики:</strong> сообщения распределяются по форум-топикам через цепочку <code>reply_to_message_id</code> (включая 7 тематических веток и общую ветку «Главное и поздравления»). Поддерживаются как обычные текстовые массивы, так и формат <code>rich_message</code>.</p>
+    <p><strong>Рубрики.</strong> Для каждого поста прослеживаем цепочку ответов до исходного топика. Публикации из общей ветки входят в «Важную информацию». Среднее число реакций считаем по всем публикациям рубрики, включая те, где реакций нет.</p>
+    <p><strong>Словарь.</strong> Ищем слова из тематического списка в текстах и подписях. Объединяем формы слов, исключаем ссылки и упоминания пользователей. Повторы внутри одной публикации считаем один раз.</p>
+    <p><strong>Выбор читателей.</strong> Доли считаем от числа участников каждого опроса. При нескольких вариантах ответа сумма может превышать 100%.</p>
     <p><strong>Заголовки:</strong> при построении топов автоматически пропускаются короткие приветственные строки («Коллеги, привет!», «Друзья,») и аккуратно очищаются ведущие декоративные маркеры.</p>
     <p><strong>Мероприятия и продакшн:</strong> события объединяют рубрику «Мероприятия» и ключевые события из остальных веток (кроме внешних рыночных новостей), очищенные от служебных постов и дублей анонсов. Съёмки, ТВ-сюжеты, обучающий сериал, подкасты и интервью выделены в отдельный раздел.</p>`, trigger);
 }
@@ -639,7 +647,7 @@ const actions = {
     }
   },
   'format-month': (value) => { state.formatMonth = Number(value); },
-  'rubric-mode': (value) => { state.rubricMode = value === 'reactions' ? 'reactions' : 'posts'; },
+  'rubric-mode': (value) => { state.rubricMode = ['reactions', 'avgReactions'].includes(value) ? value : 'posts'; },
   'rubric-turn': (value) => {
     const total = report.rubrics?.length || 1;
     state.rubricIdx = (state.rubricIdx + Number(value) + total) % total;
@@ -661,7 +669,14 @@ const actions = {
     const total = Math.max(1, list.length);
     state.prodIdx = (state.prodIdx + Number(value) + total) % total;
   },
-  'polls-tab': (value) => { state.pollsTab = value === 'themes' ? 'themes' : 'polls'; },
+  'reader-pick': (value) => { state.pollIdx = Number(value); },
+  'word-open': (value) => { state.wordTopic = value; state.word = ''; go('dictionary'); },
+  'word-pick': (value) => { state.word = value; },
+  'word-turn': (value) => {
+    const keys = ['all', ...report.rubrics.map((rub) => rub.id)];
+    state.wordTopic = keys[(keys.indexOf(state.wordTopic) + Number(value) + keys.length) % keys.length];
+    state.word = '';
+  },
   'tl-play': () => { if (state.tlPlaying) stopTimelinePlay(); else startTimelinePlay(); },
   'tl-pick': (value, trigger) => {
     stopTimelinePlay();
@@ -754,7 +769,7 @@ const actions = {
   },
 };
 
-const withoutRender = new Set(['menu', 'close', 'detail', 'detail-export', 'import', 'toast-close', 'diagnostics', 'method', 'export', 'summary-png', 'sound', 'reset-report', 'cover-spark', 'toy-spark', 'tl-play', 'tl-pick', 'tl-step', 'pack-open', 'lock-toggle']);
+const withoutRender = new Set(['word-open', 'menu', 'close', 'detail', 'detail-export', 'import', 'toast-close', 'diagnostics', 'method', 'export', 'summary-png', 'sound', 'reset-report', 'cover-spark', 'toy-spark', 'tl-play', 'tl-pick', 'tl-step', 'pack-open', 'lock-toggle']);
 
 // --- Booster pack rip animation ---
 function stopPackMotion() {
@@ -1082,6 +1097,13 @@ document.addEventListener('visibilitychange', () => {
   else void music.start().catch(() => undefined);
 });
 
+document.addEventListener('change', (event) => {
+  if (!event.target.matches('#word-topic')) return;
+  state.wordTopic = event.target.value;
+  state.word = '';
+  changeRender(event.target);
+});
+
 document.addEventListener('submit', (event) => {
   if (event.target.id === 'lock-form') {
     event.preventDefault();
@@ -1102,7 +1124,9 @@ dialog.addEventListener('close', () => {
   worker?.terminate();
   worker = null;
   activeExport?.abort();
-  setTimeout(releaseExports, 2000);
+  // Only release URLs owned by the dialog that just closed.
+  const closedUrls = exportUrls.splice(0);
+  if (closedUrls.length) setTimeout(() => closedUrls.forEach((url) => URL.revokeObjectURL(url)), 2000);
   if (openedBy?.isConnected) openedBy.focus({ preventScroll: true });
   openedBy = null;
 });
@@ -1199,22 +1223,22 @@ function showLockScreen(envelope, message = '') {
   stopPackMotion();
   backdrop.show('wave-hero', 0);
   header.innerHTML = `<div class="story-header-inner">
-    <div class="story-chrome"><span class="brand story-brand"><img src="./assets/snow.svg" alt="" width="32" height="32"><span><b>ДРЭЦП</b><small>2026 · Вход по паролю</small></span></span></div>
+    <div class="story-chrome"><span class="brand story-brand"><img src="./assets/snow.svg" alt="" width="32" height="32"><span><b>ДРЭЦП</b><small>Закрытый выпуск</small></span></span></div>
   </div>`;
   navigation.innerHTML = '';
   document.title = 'ДРЭЦП · Вход по паролю';
   storyContent.innerHTML = `<section class="story story-lock" data-theme="cover" aria-labelledby="lock-title">
     <div class="story-inner lock-inner">
       <div class="lock-card">
-        <div class="lock-orb">
+        <div class="edition-seal" aria-hidden="true"><div class="lock-orb">
           <img src="./assets/cover.jpg" alt="" width="88" height="88">
-        </div>
-        <p class="story-kicker">Только для своих</p>
-        <h1 id="lock-title" class="lock-title">ДРЭЦП · Итоги 2026</h1>
-        <p class="lock-lead">Введите пароль, чтобы открыть итоги канала за 2026 год</p>
+        </div>${icon('spark', 21)}${icon('spark', 14)}</div>
+        <p class="story-kicker">Годовой выпуск · ДРЭЦП</p>
+        <h1 id="lock-title" class="lock-title">Итоги 2026</h1>
+        <p class="lock-lead">Введите пароль, чтобы открыть выпуск</p>
         <form id="lock-form" class="lock-form" autocomplete="off">
           <div class="lock-field">
-            <input id="lock-password" name="password" type="password" class="lock-input" placeholder="Пароль доступа" autocomplete="current-password" required autofocus>
+            <input id="lock-password" name="password" type="password" class="lock-input" aria-label="Пароль доступа" placeholder="Пароль доступа" aria-describedby="lock-error" autocomplete="current-password" required autofocus>
             <button type="button" class="lock-toggle" data-action="lock-toggle" aria-label="Показать пароль" aria-pressed="false" title="Показать пароль">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
@@ -1222,7 +1246,7 @@ function showLockScreen(envelope, message = '') {
           <p id="lock-error" class="lock-error" role="alert">${e(message)}</p>
           <button type="submit" class="button story-next lock-submit">Открыть итоги ${icon('arrow')}</button>
         </form>
-        <p class="lock-foot">Данные расшифровываются локально в браузере (AES-256-GCM)</p>
+        <p class="lock-foot">Отчёт расшифровывается в вашем браузере</p>
       </div>
     </div>
   </section>`;

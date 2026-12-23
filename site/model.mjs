@@ -12,6 +12,8 @@ import {
   normalizeMarketTheme,
 } from './rules.mjs';
 
+import { buildLexicon } from './lexicon.mjs';
+
 const DAY_MS = 86400000;
 
 function extractRichText(node) {
@@ -605,7 +607,7 @@ export function buildReport(input, settings = {}) {
       const answers = (poll.answers || []).map((ans) => {
         const textClean = stripAnswerDecor(extractText(ans.text));
         const voters = Number(ans.voters) || 0;
-        return { text: textClean, voters, share: totalVoters ? voters / totalVoters : 0 };
+        return { text: redact ? redactNamesText(textClean) : textClean, voters, share: totalVoters ? voters / totalVoters : 0 };
       }).sort((a, b) => b.voters - a.voters);
       allPolls.push({
         id: first.msg.id,
@@ -783,6 +785,10 @@ export function buildReport(input, settings = {}) {
   // Polls summary
   const pollsSorted = [...allPolls].sort((a, b) => b.totalVoters - a.totalVoters || a.date.localeCompare(b.date));
   const readerFavorites = pollsSorted.find((p) => /какие\s+рубрики\s+вам\s+наиболее\s+интересны/iu.test(p.question)) || null;
+  const readerPolls = [readerFavorites,
+    pollsSorted.find((p) => /что\s+вам\s+нравится\s+в\s+наших\s+рубриках/iu.test(p.question)),
+    pollsSorted.find((p) => /что\s+бы\s+вам\s+хотелось\s+улучшить\s+в\s+рубриках/iu.test(p.question)),
+  ].filter(Boolean);
   const pollTotalVotes = allPolls.reduce((sum, p) => sum + p.totalVoters, 0);
 
   // Market themes
@@ -889,6 +895,7 @@ export function buildReport(input, settings = {}) {
     formats: formatsOut,
     rubrics,
     marketThemes,
+    lexicon: buildLexicon(logicalPosts, monthKeys),
     topPosts,
     events: {
       total: eventItems.length,
@@ -907,6 +914,7 @@ export function buildReport(input, settings = {}) {
       totalVotes: pollTotalVotes,
       top: pollsSorted.slice(0, 15),
       readerFavorites,
+      readerPolls,
     },
     timeline,
     diagnostics: {

@@ -114,12 +114,34 @@ export const chapters = [
   ['formats', 'Фото, видео и кружки', 'berry'],
   ['rubrics', 'Топ по рубрикам', 'ice'],
   ['rubric-top', 'Топ статей по рубрикам', 'frost'],
+  ['dictionary', 'Словарь канала', 'ice'],
+  ['readers', 'Выбор читателей', 'berry'],
   ['events', 'Мероприятия года', 'frost'],
   ['production', 'Съёмки, подкасты и эфиры', 'night'],
   ['themes', 'Главные темы рынка', 'ice'],
   ['timeline', 'Таймлайн года', 'night'],
   ['summary', 'Итоги редакции', 'gold'],
 ];
+
+export function rubricRanking(r, mode) {
+  const key = ['posts', 'reactions', 'avgReactions'].includes(mode) ? mode : 'posts';
+  return [...r.rubrics].sort((a, b) => b[key] - a[key] || b.posts - a.posts);
+}
+
+export function dictionarySelection(r, s) {
+  const scope = r.rubrics.find((rub) => rub.id === s.wordTopic);
+  const words = r.lexicon?.[scope?.id || 'all'] || [];
+  const selected = words.find((w) => w.word === s.word) || words[0];
+  const peak = selected ? Math.max(...selected.monthly) : 0;
+  return { scope, words, selected, peak };
+}
+
+export function readerSelection(r, s) {
+  const list = r.polls?.readerPolls?.length ? r.polls.readerPolls : (r.polls?.top || []).slice(0, 3);
+  const poll = list[s.pollIdx] || list[0];
+  const multiple = poll && poll.answers.reduce((sum, ans) => sum + ans.voters, 0) > poll.totalVoters;
+  return { list, poll, multiple };
+}
 
 export function detailSummary(label, markup) {
   return `<details class="fold"><summary>${e(label)}</summary><div class="fold-body">${markup}</div></details>`;

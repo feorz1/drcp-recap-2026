@@ -2,6 +2,9 @@ import { MEDIA_FORMATS } from './rules.mjs';
 import {
   buildQuiz,
   chapters,
+  dictionarySelection,
+  readerSelection,
+  rubricRanking,
   clockLabel,
   dateLabel,
   monthLabel,
@@ -102,12 +105,33 @@ function frameContent(r, s, i, detail) {
       };
     }
     case 'rubrics': {
-      const byReact = s.rubricMode === 'reactions';
-      const list = [...(r.rubrics || [])].sort((a, b) => (byReact ? b.reactions - a.reactions : b.posts - a.posts));
+      const mode = s.rubricMode || 'posts';
+      const list = rubricRanking(r, mode);
       return {
-        title: byReact ? 'Реакции по рубрикам' : 'Топ по рубрикам',
-        deck: byReact ? 'По сумме реакций за год' : 'По числу публикаций за год',
-        rows: list.slice(0, 6).map((rub) => [byReact ? `${n(rub.reactions)} ♥` : n(rub.posts), rub.name]),
+        title: mode === 'avgReactions' ? 'Реакций на пост' : mode === 'reactions' ? 'Реакции за год' : 'Публикации за год',
+        deck: mode === 'avgReactions' ? 'Среднее по всем публикациям рубрики' : '',
+        rows: list.map((rub) => [n(rub[mode]), rub.name]),
+      };
+    }
+    case 'dictionary': {
+      const { scope, words, selected, peak } = dictionarySelection(r, s);
+      if (!selected) return { title: 'Нет слов из тематического списка' };
+      return {
+        title: `«${selected.word}»`, big: n(selected.count),
+        label: plural(selected.count, 'публикация', 'публикации', 'публикаций'),
+        deck: scope?.name || 'Весь канал',
+        bars: selected.monthly, active: selected.monthly.indexOf(peak),
+        rows: words.filter((term) => term !== selected).slice(0, 5).map((term) => [n(term.count), term.word]),
+      };
+    }
+    case 'readers': {
+      const { poll, multiple } = readerSelection(r, s);
+      if (!poll) return { title: 'В этой выгрузке нет опросов' };
+      return {
+        title: poll.question, big: n(poll.totalVoters),
+        label: plural(poll.totalVoters, 'участник', 'участника', 'участников'),
+        deck: dateLabel(poll.date) + (multiple ? ' · Можно было выбрать несколько вариантов' : ''),
+        rows: poll.answers.map((answer) => [pct(answer.share), answer.text]),
       };
     }
     case 'rubric-top': {

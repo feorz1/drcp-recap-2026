@@ -5,7 +5,7 @@ import { buildReport } from '../site/model.mjs';
 import { encryptReport } from '../site/crypto.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const defaultInput = '/Users/gpbu7557/Downloads/drcp/result.json';
+const defaultInput = process.env.DRCP_EXPORT;
 const defaultOutput = path.join(root, 'site', 'report.json');
 const encryptedOutput = path.join(root, 'site', 'report.enc.json');
 
@@ -13,9 +13,14 @@ async function main() {
   const args = process.argv.slice(2);
   const encIdx = args.indexOf('--encrypt');
   const encryptPassword = encIdx >= 0 ? args[encIdx + 1] : (process.env.REPORT_PASSWORD || '');
-  const positional = args.filter((arg, i) => !arg.startsWith('--') && i !== encIdx + 1);
+  const positional = args.filter((arg, i) => !arg.startsWith('--') && (encIdx < 0 || i !== encIdx + 1));
   const inputPath = positional[0] || defaultInput;
+  if (!inputPath) throw new Error('Укажите путь к result.json или задайте DRCP_EXPORT.');
   const outputPath = positional[1] || defaultOutput;
+  const siteDir = path.dirname(encryptedOutput) + path.sep;
+  if (!encryptPassword && path.resolve(outputPath).startsWith(siteDir)) {
+    throw new Error('Для обновления сайта задайте REPORT_PASSWORD. Для локального открытого отчёта укажите выходной файл вне каталога site.');
+  }
   const redactNames = args.includes('--redact-names');
   const hideExcerpts = args.includes('--hide-excerpts');
 
@@ -33,7 +38,6 @@ async function main() {
   } else {
     const payload = JSON.stringify(report);
     await writeFile(outputPath, payload);
-    await rm(encryptedOutput, { force: true });
     const sizeKb = (Buffer.byteLength(payload, 'utf8') / 1024).toFixed(1);
     console.log(`\n=== СВОДКА ПАРСЕРА · ${report.channel} (${report.year}) ===`);
     console.log(`Файл отчёта: ${outputPath} (${sizeKb} КБ)`);

@@ -2,6 +2,9 @@ import { MEDIA_FORMATS } from './rules.mjs';
 import {
   buildQuiz,
   chapters,
+  dictionarySelection,
+  readerSelection,
+  rubricRanking,
   clockLabel,
   dateLabel,
   detailSummary,
@@ -209,21 +212,21 @@ export function mediaFormats(r, s) {
 
 // 06. Топ по рубрикам — Подробнее
 export function rubrics(r, s) {
-  const byReact = s.rubricMode === 'reactions';
-  const sorted = [...(r.rubrics || [])].sort((a, b) => (byReact ? b.reactions - a.reactions : b.posts - a.posts));
+  const sorted = rubricRanking(r, s.rubricMode);
   return section('rubrics', 'Сравнение всех рубрик канала по объёму публикаций, реакциям и медиаформатам.', `
     <div class="toolbar">
       <span>Сортировка рубрик</span>
       <div class="chips">
-        ${chip('rubric-mode', 'posts', 'По числу публикаций', !byReact)}
-        ${chip('rubric-mode', 'reactions', 'По числу реакций', byReact)}
+        ${chip('rubric-mode', 'posts', 'Посты', s.rubricMode === 'posts')}
+        ${chip('rubric-mode', 'reactions', 'Реакции', s.rubricMode === 'reactions')}
+        ${chip('rubric-mode', 'avgReactions', 'На пост', s.rubricMode === 'avgReactions')}
       </div>
     </div>
     <section class="panel">
       <h2>Рейтинг рубрик</h2>
       ${table(
-        ['Рубрика', 'Публикаций', 'Доля', 'Реакций', 'Фото', 'Видео'],
-        sorted.map((rub) => [rub.name, n(rub.posts), pct(rub.share), n(rub.reactions), n(rub.photos), n(rub.videos)])
+        ['Рубрика', 'Публикаций', 'Доля', 'Реакций', 'На пост', 'Фото', 'Видео'],
+        sorted.map((rub) => [rub.name, n(rub.posts), pct(rub.share), n(rub.reactions), n(rub.avgReactions), n(rub.photos), n(rub.videos)])
       )}
     </section>
     ${r.marketThemes?.length ? `<section class="panel">
@@ -231,6 +234,39 @@ export function rubrics(r, s) {
       ${table(['Тема', 'Публикаций', 'Реакций'], r.marketThemes.map((t) => [t.name, n(t.posts), n(t.reactions)]))}
     </section>` : ''}
   `);
+}
+
+export function dictionary(r, s) {
+  const { scope, words, selected } = dictionarySelection(r, s);
+  const title = scope?.name || 'Весь канал';
+  const example = selected?.example;
+  if (!selected) return empty('В этой рубрике пока нет слов из списка.');
+  const distribution = selected.topics.map(([id, count]) => [r.rubrics.find((rub) => rub.id === id)?.short, n(count)]);
+  return section('dictionary', `${title}. Слова из тематического списка отсортированы по числу публикаций. Разные формы слова и повторы в одном посте считаем один раз.`, `
+    <section class="panel">
+      <h2>«${e(selected.word)}» · ${postsWord(selected.count)}</h2>
+      ${!scope ? table(['Рубрика', 'Публикаций'], distribution) : ''}
+      ${example ? `<p class="ed-source">Больше всего реакций среди постов с этим словом</p>
+        <h3>${e(example.title)}</h3>
+        <p>${dateLabel(example.date)} · ${e(example.topic)} · ${reactionsWord(example.reactions)}</p>` : ''}
+    </section>
+    <section class="panel">
+      <h2>Слова по частоте</h2>
+      <div class="ed-glossary">${words.map((term) => button('word-pick', term.word,
+        `<span>${e(term.word)}</span><b>${n(term.count)}</b>`, 'chip', term === selected)).join('')}</div>
+    </section>`);
+}
+
+export function readers(r, s) {
+  const { list, poll } = readerSelection(r, s);
+  if (!poll) return empty('В выгрузке нет опросов.');
+  return section('readers', `За год в канале прошло ${n(r.polls.total)} ${plural(r.polls.total, 'опрос', 'опроса', 'опросов')}. Доли рассчитаны от числа участников каждого опроса. Там, где можно было выбрать несколько вариантов, сумма долей может превышать 100%.`,
+    list.map((item, i) => `<section class="panel">
+      <h2>${e(item.question)}</h2>
+      <p>${dateLabel(item.date)} · ${n(item.totalVoters)} ${plural(item.totalVoters,'участник','участника','участников')}</p>
+      ${table(['Ответ', 'Голосов', 'Доля'], item.answers.map((ans) => [ans.text, n(ans.voters), pct(ans.share)]))}
+      ${button('reader-pick', i, item === poll ? 'На слайде' : 'Показать на слайде', 'chip', item === poll)}
+    </section>`).join(''));
 }
 
 // 07. Топ статей по рубрикам — Подробнее
