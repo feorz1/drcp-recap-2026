@@ -130,7 +130,7 @@ function cover(r) {
     <div class="story-cover-media">${visual}<span class="holo-foil" aria-hidden="true"></span><span class="holo-glare" aria-hidden="true"></span><span class="holo-rim" aria-hidden="true"></span></div>
   </figure>
   <div class="story-cover-copy">${eyebrow(`${r.channel} · Итоги ${r.year}`)}
-    <h1 id="chapter-title" tabindex="-1">Один год<br><span>${r.rubrics.length === 7 ? 'в семи рубриках' : 'в публикациях'}</span></h1>
+    <h1 id="chapter-title" tabindex="-1">Год новостей<br>и событий<br><span>команды<br>экосистемы</span></h1>
     <p class="story-deck">${postsWord(r.total)} · ${reactionsWord(r.reactions.total)}</p>
     <p class="story-cover-period">${icon('calendar', 16)} ${e(periodLabel(r))}</p>
   </div>`);

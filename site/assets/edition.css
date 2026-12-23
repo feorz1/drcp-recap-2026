@@ -204,6 +204,9 @@
   .story-dictionary .story-note, .story-rubrics .story-note { font-size: 12px }
   .ed-frequency > div { height: 100px }
 }
+@media (max-width: 680px) and (max-height: 640px) {
+  .story-cover h1#chapter-title { font-size: clamp(26px, 4.6dvh, 30px); line-height: 1 }
+}
 @media (max-height: 620px) {
   .story-rubrics .story-note, .story-dictionary .story-note { display: none }
   .story-rubrics .ed-rubric-meta { display: none }
