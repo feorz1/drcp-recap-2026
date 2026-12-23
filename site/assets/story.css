@@ -3663,8 +3663,7 @@ ul.story-ranking li { position: relative }
 .ed-article-row,
 .ed-poll-card,
 .story-tl-card,
-.story-summary-card,
-.story-quiz .quiz-basis {
+.story-summary-card {
   background: rgba(8, 19, 64, 0.84);
   backdrop-filter: blur(28px) saturate(135%);
   -webkit-backdrop-filter: blur(28px) saturate(135%);
@@ -4081,7 +4080,6 @@ ul.story-ranking li { position: relative }
 .ed-poll-card,
 .story-tl-card,
 .story-summary-card,
-.story-quiz .quiz-basis,
 .lock-card {
   background: rgba(9, 18, 48, 0.76);
   backdrop-filter: blur(20px) saturate(112%);
