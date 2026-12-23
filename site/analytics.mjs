@@ -1,7 +1,7 @@
 // Only fixed event names and numbers cross the network. Never pass text,
 // input values, URLs, report data or DOM snapshots to the collector.
 const endpoint = 'https://drcp.89.124.106.23.sslip.io/v1';
-const consent = 'drcp-analytics-2026';
+const sessionKey = 'drcp-analytics-2026-id';
 export const labels = {
   view: 'Показ слайда', next: 'Дальше', back: 'Назад', skip: 'Пропустить квиз',
   start: 'Начать квиз', progress: 'Шкала прогресса', contents: 'Переход из оглавления',
@@ -26,23 +26,27 @@ export const labels = {
 export function createAnalytics(getState) {
   let enabled = false, sid, last = 0, seq = 0, timer;
   const queue = [];
-  function enable(checked) {
-    if (!globalThis.crypto?.randomUUID) return;
-    const returning = checked === undefined;
+  function enable(active) {
+    if (!active) {
+      enabled = false;
+      clearTimeout(timer);
+      timer = null;
+      queue.length = 0;
+      sid = undefined;
+      try { sessionStorage.removeItem(sessionKey); } catch {}
+      return;
+    }
+    if (enabled || !globalThis.crypto?.randomUUID) return;
+    enabled = true;
     try {
-      if (checked === undefined) checked = sessionStorage.getItem(consent) === 'yes';
-      else if (checked) sessionStorage.setItem(consent, 'yes');
-      else sessionStorage.removeItem(consent);
-      if (!returning) sessionStorage.removeItem(consent + '-id');
-      if (returning && checked && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-        const previous = JSON.parse(sessionStorage.getItem(consent + '-id'));
+      if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+        const previous = JSON.parse(sessionStorage.getItem(sessionKey));
         if (previous && /^[0-9a-f-]{36}$/.test(previous.sid) && Number.isInteger(previous.seq) &&
           Number.isFinite(previous.last) && previous.last <= Date.now()) {
           ({ sid, seq, last } = previous);
         }
       }
     } catch { /* Storage is optional. */ }
-    enabled = Boolean(checked);
   }
 
   function flush() {
@@ -53,7 +57,7 @@ export function createAnalytics(getState) {
     const send = () => fetch(endpoint, { method: 'POST', credentials: 'omit',
       referrerPolicy: 'no-referrer', keepalive: true, body, redirect: 'error' });
     // The collector deduplicates a retried batch by visit and event number.
-    send().catch(() => { if (!document.hidden) return send(); }).catch(() => {});
+    send().catch(() => { if (enabled && !document.hidden) return send(); }).catch(() => {});
   }
 
   function record(action, event = null, item = 0) {
@@ -74,13 +78,13 @@ export function createAnalytics(getState) {
     const x = event ? coord(event.clientX, innerWidth) : -1;
     const y = event ? coord(event.clientY, innerHeight) : -1;
     queue.push([++seq, slide, layer, step, screen, action, x, y, item]);
-    try { sessionStorage.setItem(consent + '-id', JSON.stringify({ sid, seq, last })); } catch {}
+    try { sessionStorage.setItem(sessionKey, JSON.stringify({ sid, seq, last })); } catch {}
     if (queue.length >= 12) flush();
     else timer ??= setTimeout(flush, 650);
   }
 
   function click(event) {
-    if (!enabled || !event.isTrusted) return;
+    if (!enabled || !event.isTrusted || !getState()) return;
     const el = event.target;
     if (el.closest('form,input,textarea,[contenteditable],[data-pack-tear],[data-action="import"],[data-action="reset-report"]')) return;
     const control = el.closest('[data-action],a,select,[data-tl-scrub]');

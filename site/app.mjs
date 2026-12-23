@@ -74,13 +74,32 @@ const production = location.origin === 'https://feorz1.github.io' &&
 
 // Optional module: a blocked counter must never prevent access to the recap.
 let analytics = { record() {} };
-function startAnalytics(consent) {
-  if (!production || consent === false) return;
-  import('./analytics.mjs').then(({ createAnalytics }) => {
+const privacySignal = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1' || window.doNotTrack === '1';
+const preferenceKey = 'drcp-stats-disabled';
+let optedOut = false;
+try { optedOut = localStorage.getItem(preferenceKey) === '1'; } catch {}
+
+function updateAnalytics() {
+  analytics.enable?.(!optedOut && !privacySignal);
+  if (!optedOut && report && report === initial) analytics.record('view');
+}
+
+if (production && !privacySignal) {
+  import('./analytics.mjs?v=2').then(({ createAnalytics }) => {
     analytics = createAnalytics(analyticsState);
-    analytics.enable(consent);
-    analytics.record('view');
+    updateAnalytics();
   }).catch(() => {});
+  window.addEventListener('storage', (event) => {
+    if (event.key !== preferenceKey) return;
+    optedOut = event.newValue === '1';
+    updateAnalytics();
+    const button = dialog.querySelector('[data-action="stats-toggle"]');
+    if (button) button.textContent = statsLabel();
+  });
+}
+
+function statsLabel() {
+  return optedOut ? 'Включить статистику' : 'Отключить статистику';
 }
 
 function analyticsState() {
@@ -389,7 +408,11 @@ function showMenu(trigger) {
       <button class="button" type="button" data-action="export">Выгрузить PNG / видео</button>
       <button class="button" type="button" data-action="diagnostics">Диагностика</button>
       <button class="button" type="button" data-action="method">Методика</button>
-    </div>`, trigger);
+    </div>
+    ${production && report === initial && !privacySignal && analytics.enable ? `<div class="form-actions">
+      <small class="muted">Анонимная статистика переходов и нажатий · 30 дней</small>
+      <button type="button" class="button" data-action="stats-toggle">${statsLabel()}</button>
+    </div>` : ''}`, trigger);
 }
 
 function formatBytes(bytes) {
@@ -776,6 +799,15 @@ const actions = {
     const emojis = kind === 'pulse' ? ['📅', '⚡', '✨'] : topChannelEmojis().slice(0, 2);
     fx.pulseAt(trigger, { x: point?.x, y: point?.y, count: 18, emojis, speed: 260, sfx: 'spark' });
   },
+  'stats-toggle': (_, trigger) => {
+    optedOut = !optedOut;
+    try {
+      if (optedOut) localStorage.setItem(preferenceKey, '1');
+      else localStorage.removeItem(preferenceKey);
+    } catch {}
+    updateAnalytics();
+    trigger.textContent = statsLabel();
+  },
   'lock-toggle': (_, trigger) => {
     const input = document.querySelector('#lock-password');
     if (!input) return;
@@ -799,7 +831,7 @@ const actions = {
   },
 };
 
-const withoutRender = new Set(['word-open', 'menu', 'close', 'detail', 'detail-export', 'import', 'toast-close', 'diagnostics', 'method', 'export', 'summary-png', 'sound', 'reset-report', 'cover-spark', 'toy-spark', 'tl-play', 'tl-pick', 'tl-step', 'pack-open', 'lock-toggle']);
+const withoutRender = new Set(['word-open', 'menu', 'close', 'detail', 'detail-export', 'import', 'toast-close', 'diagnostics', 'method', 'export', 'summary-png', 'sound', 'reset-report', 'cover-spark', 'toy-spark', 'tl-play', 'tl-pick', 'tl-step', 'pack-open', 'lock-toggle', 'stats-toggle']);
 
 // --- Booster pack rip animation ---
 function stopPackMotion() {
@@ -1277,7 +1309,6 @@ function showLockScreen(envelope, message = '') {
             </button>
           </div>
           <p id="lock-error" class="lock-error" role="alert">${e(message)}</p>
-          ${production ? '<label class="lock-stats"><input type="checkbox" id="allow-stats">Разрешить анонимный сбор переходов и нажатий на слайдах (храним 30 дней)</label>' : ''}
           <button type="submit" class="button story-next lock-submit">Открыть итоги ${icon('arrow')}</button>
         </form>
         <p class="lock-foot">Отчёт расшифровывается в вашем браузере</p>
@@ -1310,7 +1341,6 @@ async function unlockWithPassword(form) {
     if (decrypted?.version !== 2) throw new Error('Некорректная версия отчёта.');
     try { sessionStorage.setItem(PASS_STORAGE_KEY, password); } catch {}
     lockedEnvelope = null;
-    startAnalytics(Boolean(form.querySelector('#allow-stats')?.checked));
     initial = decrypted;
     report = initial;
     state = fresh(report);
@@ -1342,7 +1372,6 @@ async function start() {
         try {
           const decrypted = await decryptReport(envelope, savedPass);
           if (decrypted?.version === 2) {
-            startAnalytics();
             initial = decrypted;
             report = initial;
             state = fresh(report);
