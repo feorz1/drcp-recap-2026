@@ -53,7 +53,7 @@
 }
 .edition-track i { display: grid; width: 100%; height: 100%; place-items: center }
 .edition-track svg { width: 50%; height: 50% }
-.story-cover h1#chapter-title { font-size: clamp(37px, min(5.1vw,8.5dvh),75px); letter-spacing: -.035em; line-height: 1.05 }
+.story-cover h1#chapter-title { font-size: clamp(37px, min(5.1vw,8.5dvh),75px); letter-spacing: 0; line-height: 1.05 }
 .story-cover h1#chapter-title span {
   display: inline-block; color: #a4d5ff;
   background: linear-gradient(105deg, #89f0ff, #acc6ff 50%, #ebaafa);
