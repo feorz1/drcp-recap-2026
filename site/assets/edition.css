@@ -1,5 +1,5 @@
 /* Orb from the original cover, framed by the seven topic icons. */
-.story-lock, .story-cover {
+#stage:has(> #story-content > :is(.story-lock, .story-cover)) {
   background: radial-gradient(ellipse at 63% 41%, #2254aa32, transparent 56%),
               radial-gradient(ellipse at 34% 72%, #9134d318, transparent 48%);
 }
